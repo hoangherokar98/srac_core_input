@@ -1,5 +1,4 @@
 interface:
-  display_name: "SRAC Core Input"
-  short_description: "Tạo input vùng hoạt SRAC từ mẫu đã chạy và ghi bảng sửa đổi"
-  default_prompt: "Dùng $srac-core-input chọn bộ nền gần cấu hình đích nhất trong hai bộ đã chạy, đối chiếu bộ còn lại và tạo một bộ input kèm bảng thay đổi."
-
+  display_name: "SRAC2006 Input"
+  short_description: "Viết input SRAC2006 từ thông số, hỏi thêm khi thiếu"
+  default_prompt: "Dùng $srac-core-input viết input SRAC2006 từ thông số mình gửi. Nếu thiếu dữ liệu, hỏi gộp những chỗ cần bổ sung rồi tạo tệp."
