@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import classic
 
 from check_output import check
 from deck import inspect, load, render
@@ -13,6 +14,29 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
 
 class Regression(unittest.TestCase):
+    def test_classic_layout(self):
+        for source in (ASSETS / "SMR37").glob("*.inp"):
+            self.assertEqual(classic.render(classic.extract(source), [], {}), source.read_bytes())
+        sample = b"* ruler   \r\n  12  12   / 12  \r\n\r\n"
+        self.assertEqual(classic.render(sample, [[2, 7, "12", "15"]], {}),
+                         b"* ruler   \r\n  12  15   / 12  \r\n\r\n")
+        for change in ([[2,7,"12","100"]], [[2,7,"13","15"]], [[1,3,"r","R"]],
+                       [[2,7,"12","15"], [2,8,"5","0"]]):
+            with self.assertRaises(ValueError):
+                classic.render(sample, change, {})
+
+    def test_classic_shell(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "test.sh"
+            source.write_bytes(b"#!/bin/csh\ncat - << END_DATA | $LM\n$LIB/pds  O F\nEND_DATA\nexit\n")
+            data = classic.extract(source)
+            with self.assertRaises(classic.Missing):
+                classic.render(data, [], {})
+            self.assertEqual(classic.render(data, [], {"LIB": "lib"}), b"lib/pds  O F\n")
+            source.write_bytes(source.read_bytes() * 2)
+            with self.assertRaises(ValueError):
+                classic.extract(source)
+
     @classmethod
     def setUpClass(cls):
         cls.hist = load(ASSETS / "HIST_XYZ3D_init.yaml")

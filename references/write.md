@@ -1,5 +1,20 @@
 # Công cụ nội bộ để xuất input
 
+## Cổ điển
+
+AI chuẩn bị thay đổi nội bộ. Dùng Python 3.10+ với thư viện chuẩn. Mỗi lần gọi xử lý một tệp. Gom đủ dữ liệu và kiểm tra mọi đầu ra trong thư mục tạm trước khi bàn giao.
+
+    python3 -B scripts/classic.py hist.inp -o out/hist.inp
+    python3 -B scripts/classic.py A0A8.sh --changes changes.json -o out/A0A8.inp
+
+Với .inp hoặc .srac thuần, lấy toàn bộ tệp. Với script, hỗ trợ một khối cat - << END_DATA. JSON nội bộ có hai khóa tùy chọn. edits là danh sách [dòng, cột, chuỗi cũ, chuỗi mới] tính từ 1 trong phần input. Cột tính theo byte, gồm khoảng trắng đệm. paths ánh xạ tên biến shell sang đường dẫn đã biết. Không yêu cầu người dùng viết JSON. Không truyền đường dẫn giả định.
+
+Ví dụ đổi tiêu đề của corebn.inp SMR37 để kiểm tra bố cục, không thay thông số.
+
+    {"edits":[[2,1,"Comment line 1: 3D","SMR37 reference 3D"]]}
+
+Chỉ dùng chỉnh sửa cùng độ rộng, đúng định dạng, đúng thẻ. Giữ nguyên phần chú thích. Đọc lại kết quả và so với yêu cầu, gồm các thay đổi phụ thuộc ở tệp khác. Kiểm tra layout_only chỉ xác nhận thao tác trên mẫu. Không coi nó là xác nhận cú pháp hay vật lý. Nếu cần thêm dòng hoặc thay cấu trúc, báo giới hạn của khuôn. Không đưa tệp JSON ra ngoài. Xem checks.md cho các mẫu có chú thích sau cột 72.
+
 Chạy từ thư mục skill. Dùng Python 3.10+ và PyYAML 6 cho deck.py. AI tự lập YAML nội bộ từ dữ liệu người dùng. Chỉ đưa input cần thiết vào ZIP.
 
 ## Theo thông số riêng

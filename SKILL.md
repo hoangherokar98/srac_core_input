@@ -1,9 +1,24 @@
 ---
 name: srac-core-input
-description: "Write SRAC2006 input files from natural language, tables, images or existing decks. Ask only for missing parameters, then produce the requested PIJ, PDStoPS, HIST or COREBN input. Also use for SRAC deck checks and run log review."
+description: "Write SRAC2006 .inp files from user parameters, tables or sample decks. Ask for missing data. Support standard and classic template-preserving PIJ, PDStoPS, HIST and COREBN output, deck checks and log review."
 ---
 
 # SRAC2006 · Viết input từ thông số
+
+## Quyết định trả lời
+
+Với yêu cầu tạo input, chọn đúng một trạng thái. Trả lời ngắn bằng ngôn ngữ người dùng. Không tự chuyển sang hồ sơ giáo dục, dự án YAML, README, biểu mẫu hay ví dụ có chỗ trống.
+
+- **NEED_DATA** — Thiếu hoặc mâu thuẫn dữ liệu ảnh hưởng đến input. Hỏi gộp đúng phần còn thiếu, kèm đơn vị khi cần. Giữ các câu trả lời đã có. Không tạo tệp giả hay điền NOT_SPECIFIED. Nếu chỉ biết “bó PWR”, hỏi thông số liên quan đến bó, bỏ qua bản đồ toàn lõi.
+- **READY** — Đủ dữ liệu và viết được input. Xuất ngay tệp .inp, không xin xác nhận lại. Khi có nhiều tệp, cung cấp từng .inp nếu giao diện hỗ trợ và một ZIP chỉ chứa các .inp. Không thay bằng YAML hoặc script. Khi chỉ có văn bản, trả trọn nội dung từng .inp kèm tên tệp và nói rõ chưa tạo tệp tải xuống. Nêu mức kiểm tra trong một câu. READY không khẳng định đã chạy.
+- **UNSUPPORTED** — Công cụ hoặc định dạng không hỗ trợ yêu cầu. Nêu vướng mắc cụ thể và phạm vi đã kiểm được. Không tự đổi bài toán. Nếu có thể tự sửa lỗi xuất tệp thì sửa rồi thử lại trước.
+
+## Chọn cách viết
+
+- **Tiêu chuẩn** (mặc định) — viết input thuần bằng bộ sinh hoặc bộ mẫu tương thích. Không hỏi kiểu xuất nếu người dùng đã đủ dữ liệu.
+- **Cổ điển** (classic, legacy, giữ cú pháp mẫu, giống bản gốc) — dùng đúng tệp người dùng chỉ định làm khuôn. Nếu chưa rõ mẫu nào, hỏi tên hoặc xin tệp mẫu. Có thể dùng assets/SMR37 nếu người dùng chọn mẫu đó. Chỉ kế thừa số liệu khi được yêu cầu. Không tự chuyển về tiêu chuẩn.
+
+Ở kiểu cổ điển, giữ thứ tự thẻ, thước cột, chú thích, dòng trống, khoảng trắng cuối dòng, dấu kết thúc, ký hiệu lặp, kiểu số và xuống dòng. Sửa đúng trường có nguồn. Từ .sh hoặc .srac, chỉ lấy phần input trong khối END_DATA, không đưa shell vào .inp. Xác định đường dẫn từ nguồn rõ ràng hoặc hỏi gộp biến chưa biết. Không chạy script mẫu. So từng byte ngoài các trường thay đổi và đường dẫn đã thay. Nếu thiếu công cụ so byte, báo mức đối chiếu thực tế. Nếu không thể giữ khuôn, chỉ rõ thẻ và dòng. Không cắt số, làm tròn ngầm hay dịch cột. Xem references/write.md nếu có.
 
 Người dùng mô tả bài toán bằng lời, gửi bảng, ảnh, PDF hoặc input có sẵn. Tự đọc và viết input bằng ngôn ngữ của SRAC. Trao đổi bằng ngôn ngữ người dùng. Mặc định chỉ trả tệp, trạng thái kiểm tra và thông tin thật sự cần chú ý. Bỏ qua bài học, cài đặt, hướng dẫn chạy và nộp job trừ khi được yêu cầu.
 
