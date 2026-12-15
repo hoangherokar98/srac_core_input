@@ -1,0 +1,950 @@
+# SRAC2006 Core Input Grammar (Source-Derived Machine-Readable Specification)
+# Derived directly from SRAC2006 Fortran 77 source code in SRAC/src/
+# Used by Phase 3 srac_validator.py and srac_generator.py
+
+schema_version: "1.0"
+code_system: "SRAC2006 (Ver.2005.00 / LAST MODIFIED 2005.01.28)"
+source_root: "SRAC/src"
+
+lexical_rules:
+  dtlist:
+    source: "SRAC/src/common/dtlist.f:19-77"
+    max_col: 80
+    max_pages: 1000
+    lines_per_page: 50
+    comment_col1_char: "*"
+    scratch_unit: 95
+    uppercase_convert: false  # SRAC calls DTLIST(5, 95, 6, 0) at srac.f:105
+  ream0:
+    source: "SRAC/src/common/ream0.f:17-355"
+    effective_max_col: 72
+    max_token_len: 32
+    line_terminator: "/"      # JLAST=1: stops reading card after '/' on current line
+    continuation_comment: "&" # ignores rest of line after '&' and continues on next line
+    delimiters: [" ", ","]
+    repeat_syntax: "N(v1 v2 ...)"   # repeats values inside () N times
+    increment_syntax: "N*delta"     # adds delta to previous value N times
+    char_word_width: 4              # NCA * CHARACTER*4 sliced strictly from col 1
+    order: ["character (NCA*A4)", "integer (NCI)", "real (NCR)"]
+
+compile_limits:
+  source: "SRAC/src/inc/{srac100m,sracMax}/*"
+  srac100m:
+    MXSIZE: 7000000
+    MXNISO: 150
+    MAXNG: 107
+    MAXMAT: 30
+    MXLISO: 2000
+    MXMESH: 300
+    MXNTAB: 3000
+    MXSTEP: 61
+    MXZONE: 20
+    MXDEPL: 15
+    MXREPL: 15
+    MXDBHT: 1000
+    RGX: 100
+    MSX: 211
+    ZNEX: 1000
+    ZDX: 200
+    WZX: 220
+  sracMax:
+    MXSIZE: 100000000
+    MXNISO: 300
+    MAXNG: 107
+    MAXMAT: 50
+    MXLISO: 8000
+    MXMESH: 9000
+    MXNTAB: 9000
+    MXSTEP: 61
+    MXZONE: 50
+    MXDEPL: 50
+    MXREPL: 15
+    MXDBHT: 9050
+    RGX: 310
+    MSX: 311
+    ZNEX: 1000
+    ZDX: 1000
+    WZX: 320
+
+# Ordered sequence of top-level sections inside the case loop (SRAC/src/srac/srac.f:145-766)
+case_loop:
+  termination: "Blank CASEID (cols 1-4 == '    ') or EOF in INPUT1 sets ICODE=1 and exits SRAC (input1.f:97-100,452; srac.f:150)"
+  sections:
+    - id: INPUT1
+      title: "Case Header, Control Flags IC1-IC20, Buckling, PDS Files, Energy Groups"
+      routine: "INPUT1"
+      source: "SRAC/src/srac/srac.f:149; SRAC/src/srac/input1.f:1-693"
+      condition: "always (start of every case)"
+      cards:
+        - id: CASE_ID
+          read_mode: "fixed_format"
+          fortran_read: "READ(NIN1,50,END=452) (AB(I),I=101,102)"
+          format: "(18A4)"
+          source: "SRAC/src/srac/input1.f:84,102"
+          condition: "always"
+          fields:
+            - {name: CASEID, type: A, cols: "1-4", width: 4, note: "4-char case identifier; cols 1-4 blank terminates SRAC run"}
+            - {name: CASEID_CONT, type: A, cols: "5-8", width: 4, note: "Second A4 word of CASEID (often blank or comment)"}
+            - {name: REST_IGNORED, type: A, cols: "9-72", width: 64, optional: true, note: "Unread beyond 2A4"}
+        - id: CASE_TITLE
+          read_mode: "fixed_format"
+          fortran_read: "READ(NIN1,50,END=452) (AB(I),I=103,120)"
+          format: "(18A4)"
+          source: "SRAC/src/srac/input1.f:85,102"
+          condition: "always (read before blank-CASEID check, so even terminating case reads 2 lines or hits EOF)"
+          fields:
+            - {name: TITLE, type: A, cols: "1-72", width: 72, note: "72-character case title"}
+        - id: CONTROL_FLAGS
+          read_mode: "ream"
+          fortran_read: "CALL REAM(AB, IOPT, AB, 0, 20, 0)"
+          source: "SRAC/src/srac/input1.f:121-222"
+          condition: "CASEID(1) != '    '"
+          fields:
+            - {name: IC1,  var: "IOPT(1)",  type: I, allowed: [0, 1], note: "Use PIJ collision probability routine (0=no, 1=call)"}
+            - {name: IC2,  var: "IOPT(2)",  type: I, allowed: [-2, -1, 0, 1, 2, 3, 4, 5], note: "Fixed-source solver (0=no, 1=PIJ, 2=ANISN, 3=TWOTRAN, 4=TUD, 5=CITATION; -1=>PIJ+IFIXS=1 distributed src; -2=>ANISN+IP1C=1)"}
+            - {name: IC3,  var: "IOPT(3)",  type: I, allowed: [0, 1, 2], note: "Dancoff factor (0=input, 1=PIJ, 2=Tone's method)"}
+            - {name: IC4,  var: "IOPT(4)",  type: I, allowed: [0, 1], note: "Thermal range calculation (0=excluded, 1=included)"}
+            - {name: IC5,  var: "IOPT(5)",  type: I, allowed: [-2, 0, 1, 2], note: "Resonance 2 range (0=table look-up, 1=IR, 2=PEACO, -2=PEACO with special NCOR input)"}
+            - {name: IC6,  var: "IOPT(6)",  type: I, allowed: [0, 1], note: "Flux calculation by ranges (0=skip, 1=calc)"}
+            - {name: IC7,  var: "IOPT(7)",  type: I, allowed: [0, 1, 2, 3, 4], note: "Fast range upper limit for transport calc (0=none, 1=NEF1, 2=NEF2, 3=NEF3, 4=NEF)"}
+            - {name: IC8,  var: "IOPT(8)",  type: I, allowed: [0, 1, 2, 3], note: "Energy structure indicator for UMCROSS (PEACO ultra-fine grid)"}
+            - {name: IC9,  var: "IOPT(9)",  type: I, allowed: [-22, -21, -12, -11, -2, -1, 0, 1, 2, 11, 12], note: "Bare reactor spectrum P1/B1 (0=skip, 1=P1, 2=B1; <0 sets IBSPCT=1; |IC9|>10 sets IBKSCH=1 buckling search)"}
+            - {name: IC10, var: "IOPT(10)", type: I, allowed: [0, 1], note: "Collapse macro XS after fixed-source cell calc (0=skip, 1=call CONDEN)"}
+            - {name: IC11, var: "IOPT(11)", type: I, allowed: [0, 1], note: "Geometry input (0=new, 1=reuse previous case geometry)"}
+            - {name: IC12, var: "IOPT(12)", type: I, allowed: [-2, -1, 0, 1, 2, 3, 4, 5], note: "Eigenvalue solver (0=no, 1=PIJ, 2=ANISN, 3=TWOTRAN, 4=TUD, 5=CITATION; -1=>PIJ+IFIXS=2 surface src; -2=>ANISN+IP1C=1)"}
+            - {name: IC13, var: "IOPT(13)", type: I, allowed: [0, 1], note: "Collapse macro XS after eigenvalue calc (0=skip, 1=call CONDEN)"}
+            - {name: IC14, var: "IOPT(14)", type: I, allowed: [0, 1], note: "Prepare macro XS interface for CITATION via CVMACT (0=skip, 1=call)"}
+            - {name: IC15, var: "IOPT(15)", type: I, allowed: [-2, -1, 1, 2], note: "Total micro XS averaging (1=harmonic, 2=arithmetic; <0 sets IUPSCT=1 neglect upscattering)"}
+            - {name: IC16, var: "IOPT(16)", type: I, allowed: [-3, -2, -1, 0, 1, 2, 3], note: "Transport macro XS (0=P0, 1=P1, 2=B1, 3=SN; <0 sets ICOND=1)"}
+            - {name: IC17, var: "IOPT(17)", type: I, default: 1, allowed: [-3, -2, -1, 1, 2, 3], note: "Diffusion coeff (1=1/3Sig_tr, 2=Benoist iso, 3=Benoist aniso; 0 forced to 1 with warning; <0 sets ICTOT=1)"}
+            - {name: IC18, var: "IOPT(18)", type: I, allowed: [0, 1], note: "Reaction rate calculation (0=skip, 1=call REACIN/REACT)"}
+            - {name: IC19, var: "IOPT(19)", type: I, allowed: [0, 1, 2], note: "Print control of macro XS (0, 1, 2)"}
+            - {name: IC20, var: "IOPT(20)", type: I, allowed: [0, 1], note: "Cell burnup calculation (0=skip, 1=execute BURNIN/BURNUP)"}
+          constraints:
+            - {expr: "if abs(IC2)==1 or IC3 in (1,2) or abs(IC5)==2 or abs(IC12)==1: IC1 == 1", error_label: "1101/2101", source: "input1.f:421-425"}
+            - {expr: "not (IC5 == 2 and IC12_raw == -1)", error_label: "1130/2130", source: "input1.f:426"}
+            - {expr: "not (IC5 == 1 and IC3 == 2)", error_label: "1131/2132", source: "input1.f:428"}
+            - {expr: "not (IC6 == 0 and IC7 != 0)", error_label: "1102/2102", source: "input1.f:430"}
+            - {expr: "if abs(IC17) >= 2: abs(IC2) == 1 or abs(IC12) == 1", error_label: "1103/2103", source: "input1.f:432"}
+            - {expr: "not (IC6 == 0 and IC10 == 1)", error_label: "1104/2104 (warning only)", source: "input1.f:435,583-584"}
+            - {expr: "not (IC2_eff == IC12_eff and IC2_eff in (1,2,3,4,5))", error_label: "190/2116", source: "input1.f:440-445"}
+            - {expr: "not (IC10 != 0 and IC13 != 0)", error_label: "1121/2121", source: "input1.f:450"}
+            - {expr: "IC7 <= 4", error_label: "1117/2117", source: "input1.f:460"}
+            - {expr: "not (IC7 != 0 and IC2 == 0 and IC6 == 1)", error_label: "1124/2124", source: "input1.f:462"}
+            - {expr: "not (IC11 != 0 and case_index == 1)", error_label: "1118/2118", source: "input1.f:464"}
+            - {expr: "not (IC12 == 5 and IC14 != 0)", error_label: "1128/2128", source: "input1.f:465"}
+            - {expr: "IC4 in (0, 1)", error_label: "1113/2113", source: "input1.f:475"}
+            - {expr: "not (IC12_raw == -1 and abs(IC17) > 1)", error_label: "1129/2129", source: "input1.f:222"}
+            - {expr: "not (IC20 == 1 and IC2 == 0 and IC12 != 0 and IC10 != 0)", error_label: "1132/2133", source: "input1.f:497-501"}
+        - id: BUCKLING
+          read_mode: "ream"
+          fortran_read: "CALL REAM(AB, AB, BSQ, 0, 0, 1)"
+          source: "SRAC/src/srac/input1.f:227-229"
+          condition: "CASEID(1) != '    '"
+          fields:
+            - {name: BSQ, type: F, note: "Geometric buckling B^2 (cm^-2) for P1/B1 calculation"}
+          constraints:
+            - {expr: "if IC9 != 0 or IC16 != 0: BSQ != 0.0", error_label: "1126/2126", source: "input1.f:229"}
+        - id: PDS_FILES
+          read_mode: "fixed_format"
+          fortran_read: "DO 120 J=2,11; READ(NIN1,'(A72)') LINE; CALL LNPATH(...)"
+          format: "(A72)"
+          source: "SRAC/src/srac/input1.f:240-274; SRAC/src/read/lnpath.f:1-82"
+          condition: "INITL == 0 (first case only)"
+          repeat: 10
+          order: ["FASTP", "THERMALP", "MCROSS", "FASTU", "THERMALU", "UMCROSS", "MACROWRK", "MACRO", "FLUX", "MICREF"]
+          fields:
+            - {name: PATHNM, type: A, cols: "1-68", note: "Directory path (blank col 1 means unused/omitted; must fit within 72 cols after env expansion)"}
+            - {name: FLMODE, type: A, note: "Disposition keyword after path: O/Old, N/New, S/Scratch, U/Unknown"}
+            - {name: DATAKP, type: A, note: "Storage mode keyword: F/File (disk) or C/Core (in-core RAM cache)"}
+          constraints:
+            - {expr: "line length <= 72 after shell variable expansion", source: "input1.f:266; Test.sh:135-136"}
+            - {expr: "FASTU path required (or FASTP non-blank)", error_label: "1122/2122", source: "input1.f:296,345"}
+            - {expr: "if NET != 0: THERMALP or THERMALU must provide thermal group count", error_label: "1127/2127", source: "input1.f:372"}
+        - id: ENERGY_GROUP_COUNTS
+          read_mode: "ream"
+          fortran_read: "CALL REAM(AB, NEF, AB, 0, 4, 0)"
+          source: "SRAC/src/srac/input1.f:349-374"
+          condition: "INITL == 0 (first case only)"
+          fields:
+            - {name: NEF,  type: I, note: "Number of user fast energy groups (e.g., 62 for 107g LWR)"}
+            - {name: NET,  type: I, note: "Number of user thermal energy groups (e.g., 45 for 107g LWR; 0 if IC4==0)"}
+            - {name: NERF, type: I, note: "Number of condensed fast groups (0 if IC10==0 and IC13==0)"}
+            - {name: NERT, type: I, note: "Number of condensed thermal groups (0 if no collapse or IC4==0)"}
+          constraints:
+            - {expr: "if IC10==0 and IC13==0: NERF == 0", error_label: "1105/2105", source: "input1.f:437-438"}
+            - {expr: "if IC10!=0 or IC13!=0: NERF > 0", error_label: "1106/2106, 1119/2119", source: "input1.f:400,448"}
+            - {expr: "if IC10==0 and IC13==0 and IC4!=0: NERT == 0", error_label: "1107/2107", source: "input1.f:452-453"}
+            - {expr: "if (IC10!=0 or IC13!=0) and IC4!=0: NERT > 0", error_label: "1108/2108, 1120/2120", source: "input1.f:406,454-455"}
+            - {expr: "NEF + NET <= MAXNG (107)", source: "BMICRINC"}
+        - id: FAST_GROUP_STRUCTURE
+          read_mode: "ream"
+          fortran_read: "CALL REAM(AB, II(LCNEGF), AB, 0, NEF, 0)"
+          source: "SRAC/src/srac/input1.f:379-384"
+          condition: "INITL == 0 and FASTP_used (NEFL != -1)"
+          fields:
+            - {name: NEGF, type: I, count: "NEF", note: "Number of public fast library groups per user fast group"}
+          constraints:
+            - {expr: "if IC4==1 and NETL!=-1: sum(NEGF) + sum(NEGT) == 107", error_label: "1109/2109", source: "input1.f:469-480"}
+        - id: THERMAL_GROUP_STRUCTURE
+          read_mode: "ream"
+          fortran_read: "CALL REAM(AB, II(LCNEGT), AB, 0, NET, 0)"
+          source: "SRAC/src/srac/input1.f:386-390"
+          condition: "INITL == 0 and THERMALP_used (NETL != -1) and NET != 0"
+          fields:
+            - {name: NEGT, type: I, count: "NET", note: "Number of public thermal library groups per user thermal group"}
+        - id: CONDENSED_FAST_STRUCTURE
+          read_mode: "ream"
+          fortran_read: "CALL REAM(AB, II(LCNECF), AB, 0, NERF, 0)"
+          source: "SRAC/src/srac/input1.f:399-403"
+          condition: "INITL == 0 and (IC10 != 0 or IC13 != 0)"
+          fields:
+            - {name: NECF, type: I, count: "NERF", note: "Number of user fast groups merged into each condensed fast group"}
+          constraints:
+            - {expr: "sum(NECF) == NEF", error_label: "1110/2110", source: "input1.f:483-487"}
+        - id: CONDENSED_THERMAL_STRUCTURE
+          read_mode: "ream"
+          fortran_read: "CALL REAM(AB, II(LCNECT), AB, 0, NERT, 0)"
+          source: "SRAC/src/srac/input1.f:405-409"
+          condition: "INITL == 0 and (IC10 != 0 or IC13 != 0) and IC4 != 0"
+          fields:
+            - {name: NECT, type: I, count: "NERT", note: "Number of user thermal groups merged into each condensed thermal group"}
+          constraints:
+            - {expr: "sum(NECT) == NET", error_label: "1111/2111", source: "input1.f:491-495"}
+
+    - id: USERFL
+      title: "Optional Explicit User Fast Library Nuclide / Temperature List"
+      routine: "USERFL -> UFLCAL"
+      source: "SRAC/src/srac/srac.f:153-160; SRAC/src/srac/uflcal.f:182-206,937-954"
+      condition: "INITL == 0 (first case only) and FASTP path non-blank (JNFSTL != blank) and IC11 == 0"
+      cards:
+        - id: USERFL_NUCLIDE_LOOP
+          read_mode: "ream"
+          fortran_read: "CALL REAM(IDENT, II, A, 2, 0, 0)"
+          source: "SRAC/src/srac/uflcal.f:183-196"
+          condition: "repeated until IDENT(1) == '    ' (blank line)"
+          fields:
+            - {name: IDENT, type: A, cols: "1-8", width: 8, note: "8-char nuclide ID to pre-add to FASTU, or 'TEMPSET ' to redefine STND(35), or blank line to terminate loop (most inputs just enter 1 blank line!)"}
+        - id: USERFL_TEMPSET
+          read_mode: "reag"
+          fortran_read: "CALL REAG(STND, 35, 'STND', ' TMP')"
+          source: "SRAC/src/srac/uflcal.f:205,939"
+          condition: "inside USERFL_NUCLIDE_LOOP when IDENT == 'TEMPSET '"
+          fields:
+            - {name: STND, type: F, count: 35, note: "35 standard temperatures (K) in ascending order"}
+
+    - id: PIJ
+      title: "PIJ Collision Probability Geometry Input"
+      routine: "PIJIN -> PIJ1 -> (GEOMTY) -> (PIJ1D)"
+      source: "SRAC/src/srac/srac.f:172-174; SRAC/src/pij/pijin.f:107-360; pij1.f:35-340; pij1d.f:18"
+      condition: "IC1 != 0 and IC11 == 0"
+      cards:
+        - id: PIJ_CONTROL
+          read_mode: "ream"
+          fortran_read: "CALL REAM(IA, IA, IA, 0, 18, 0)"
+          source: "SRAC/src/pij/pijin.f:107-166"
+          condition: "always in PIJ"
+          fields:
+            - {name: IGT,    type: I, allowed: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16], note: "Geometry type (1=Sphere, 2=Slab, 3=Cyl, 4=SqCyl, 5=2D SqCyl, 6=HexCyl, 7=2D HexCyl, 8=Octant, 9=Octant+Pins, 10=Annular+Pins/CANDU, 11=Annular+AsymPins, 12=Hex+AsymPins, 13=2D XY+Pins, 14=MultiHex+HexPins, 15=Hex+TriPins, 16=2D XY+Pins v2)"}
+            - {name: NZ,     type: I, note: "Number of sub-regions (S-regions)"}
+            - {name: NR,     type: I, note: "Number of T-regions (transport mesh regions)"}
+            - {name: NRR,    type: I, note: "Number of R-regions (flux/resonance regions)"}
+            - {name: NXR,    type: I, note: "Number of X-regions (homogenization regions; 0 skips MIXX)"}
+            - {name: IBOUND, type: I, allowed: [-1, 0, 1, 2], note: "Outer BC (-1=isotropic/white?, 0=white, 1=reflective, 2=vacuum; see check in pijin.f:160)"}
+            - {name: NX,     type: I, note: "Number of R or X mesh divisions"}
+            - {name: NY,     type: I, note: "Number of Theta or Y mesh divisions"}
+            - {name: NTPIN,  type: I, note: "Total number of pin rods"}
+            - {name: NAPIN,  type: I, note: "Number of rings / rows of pin rod array"}
+            - {name: NCELL,  type: I, note: "Number of lattice cells traced (if |IBOUND|==1 must be >1; <0 enables vector flag IVP=1)"}
+            - {name: IEDPIJ, type: I, allowed: [0, 1, 2], note: "Print control of PIJ (0=none, 1=print)"}
+            - {name: NGR,    type: I, note: "Order of Gauss radial integration"}
+            - {name: NDA,    type: I, note: "Number of divisions for angular integration"}
+            - {name: NDPIN,  type: I, note: "Number of annular divisions in a pin rod"}
+            - {name: IDIVP,  type: I, allowed: [0, 1, 2], note: "Division by RPP (0, 1, 2)"}
+            - {name: IBETM,  type: I, note: "Angular range in degrees (e.g. 45, 60, 90, 180, 360)"}
+            - {name: IPLOPT, type: I, allowed: [0, 1], note: "Plotter option (0=no plot, 1=read plotter cards)"}
+          constraints:
+            - {expr: "1 <= IGT <= 16", error_label: "6030/6130", source: "pijin.f:250,287,367"}
+            - {expr: "NR <= MXMESH", error_label: "6025/6125", source: "pijin.f:151"}
+            - {expr: "if abs(IBOUND) == 1: abs(NCELL) > 1", error_label: "6140", source: "pijin.f:160-164"}
+        - id: PIJ_ITERATION
+          read_mode: "ream"
+          fortran_read: "CALL REAM(TITLE, IEDFLX, EPSI, 0, 7, 6)"
+          source: "SRAC/src/pij/pijin.f:168"
+          condition: "always in PIJ"
+          fields:
+            - {name: IEDFLX, type: I, note: "Flux print control"}
+            - {name: ITMINN, type: I, note: "Max inner iterations"}
+            - {name: ITMOUT, type: I, note: "Max outer iterations"}
+            - {name: ITBG,   type: I, note: "Thermal/group rebalance iterations"}
+            - {name: LCMX,   type: I, note: "Acceleration parameter / max cycles"}
+            - {name: ITDM,   type: I, note: "Iteration mode"}
+            - {name: IPT,    type: I, note: "Print/acceleration option (e.g. -1)"}
+            - {name: EPSI,   type: F, note: "Inner convergence criterion (e.g. 1e-4)"}
+            - {name: EPSO,   type: F, note: "Outer convergence criterion (e.g. 1e-5)"}
+            - {name: EPSG,   type: F, note: "Group convergence criterion (e.g. 1e-3)"}
+            - {name: RELC,   type: F, note: "Relaxation factor (e.g. 1.0)"}
+            - {name: OVERX,  type: F, note: "Over-relaxation factor (e.g. 10.0)"}
+            - {name: FACTOR, type: F, note: "Scaling/damping factor (e.g. 0.5)"}
+        - id: PIJ_NREG
+          read_mode: "ream"
+          fortran_read: "CALL REAM(NREG, NREG, NREG, 0, NZ, 0)"
+          source: "SRAC/src/pij/pij1.f:38-42,257-264"
+          condition: "NZ != NR"
+          fields:
+            - {name: NREG, type: I, count: "NZ", note: "T-region number for each S-region (default 1..NZ if NZ==NR)"}
+          constraints:
+            - {expr: "max(NREG) == NR", error_label: "1001", source: "pij1.f:262-264"}
+        - id: PIJ_IRR
+          read_mode: "ream"
+          fortran_read: "CALL REAM(IRR, IRR, IRR, 0, NR, 0)"
+          source: "SRAC/src/pij/pij1.f:46-50,265-272"
+          condition: "NR != NRR"
+          fields:
+            - {name: IRR, type: I, count: "NR", note: "R-region number for each T-region (default 1..NR if NR==NRR)"}
+          constraints:
+            - {expr: "max(IRR) == NRR", error_label: "1002", source: "pij1.f:270-272"}
+        - id: PIJ_IXR
+          read_mode: "ream"
+          fortran_read: "CALL REAM(IXR, IXR, IXR, 0, NRR, 0)"
+          source: "SRAC/src/pij/pij1.f:54-58,273-280"
+          condition: "NRR != NXR"
+          fields:
+            - {name: IXR, type: I, count: "NRR", note: "X-region number for each R-region (default 1..NRR if NRR==NXR; 0 excludes from homogenization)"}
+          constraints:
+            - {expr: "max(IXR) == NXR", error_label: "1003", source: "pij1.f:278-280"}
+        - id: PIJ_MAR
+          read_mode: "ream"
+          fortran_read: "CALL REAM(MAR, MAR, MAR, 0, NRR, 0)"
+          source: "SRAC/src/pij/pij1.f:61-63,316-338"
+          condition: "always in PIJ (compulsory)"
+          fields:
+            - {name: MAR, type: I, count: "NRR", note: "Material index (1..NMAT) per R-region; negative value (-m) flags doubly-heterogeneous material (sets NMD=NM+1, triggers PIJ1D)"}
+        - id: PIJ_NPIN_RING
+          read_mode: "ream"
+          fortran_read: "CALL REAM(NPIN, NPIN, NPIN, 0, NAPIN, 0)"
+          source: "SRAC/src/pij/pij1.f:64-69"
+          condition: "(IGT == 10 or IGT == 14) and NAPIN != 0"
+          fields:
+            - {name: NPIN, type: I, count: "NAPIN", note: "Number of pins on each ring (for IGT=14, NPIN(1)=0 auto-generates 1, 6, 12, ...)"}
+        - id: PIJ_RX
+          read_mode: "ream"
+          fortran_read: "CALL REAM(RX, RX, RX, 0, 0, NX1)"
+          source: "SRAC/src/pij/pij1.f:71-73; check.f:19-21"
+          condition: "always in PIJ (compulsory)"
+          fields:
+            - {name: RX, type: F, count: "NX+1", note: "Radial or X-mesh boundary coordinates (ascending)"}
+        - id: PIJ_IGT9_PINS
+          read_mode: "ream"
+          source: "SRAC/src/pij/pij1.f:77-91"
+          condition: "IGT == 9 and NAPIN != 0"
+          subcards:
+            - {id: RPP, fortran_read: "CALL REAM(RPP,RPP,RPP,0,0,NAPIN)", fields: [{name: RPP, type: F, count: "NAPIN", note: "Pin row/column coordinates (half-pitch grid)"}]}
+            - {id: RDP, fortran_read: "CALL REAM(RDP,RDP,RDP,0,0,NDPIN1*NTPIN)", fields: [{name: RDP, type: F, count: "(NDPIN+1)*(NAPIN*(NAPIN+1)/2)", note: "Pin annular radii for each unique octant pin (NTPIN forced to NAPIN*(NAPIN+1)/2)"}]}
+        - id: PIJ_IGT10_PINS
+          read_mode: "ream"
+          source: "SRAC/src/pij/pij1.f:93-110"
+          condition: "IGT == 10"
+          subcards:
+            - {id: RPP,   condition: "NAPIN != 0", fortran_read: "CALL REAM(RPP,RPP,RPP,0,0,NAPIN)", fields: [{name: RPP, type: F, count: "NAPIN", note: "Ring radii"}]}
+            - {id: THETA, condition: "NTPIN != 0", fortran_read: "CALL REAM(THETA,THETA,THETA,0,0,NTPIN)", fields: [{name: THETA, type: F, count: "NTPIN", note: "Pin angular positions (degrees)"}]}
+            - {id: RDP,   condition: "NTPIN != 0", fortran_read: "CALL REAM(RDP,RDP,RDP,0,0,NDPIN1)", fields: [{name: RDP, type: F, count: "NDPIN+1", note: "Common pin annular radii"}]}
+        - id: PIJ_IGT11_12_PINS
+          read_mode: "ream"
+          source: "SRAC/src/pij/pij1.f:112-145"
+          condition: "IGT == 11 or IGT == 12"
+          subcards:
+            - {id: TY,    condition: "NY > 1",     fortran_read: "CALL REAM(TY,TY,TY,0,0,NY)", fields: [{name: TY, type: F, count: "NY", note: "Angular mesh divisions (degrees)"}]}
+            - {id: RPP,   condition: "NTPIN != 0", fortran_read: "CALL REAM(RPP,RPP,RPP,0,0,NTPIN)", fields: [{name: RPP, type: F, count: "NTPIN", note: "Pin radial positions"}]}
+            - {id: THETA, condition: "NTPIN != 0", fortran_read: "CALL REAM(THETA,THETA,THETA,0,0,NTPIN)", fields: [{name: THETA, type: F, count: "NTPIN", note: "Pin angular positions (degrees)"}]}
+            - {id: RDP,   condition: "NTPIN != 0", fortran_read: "CALL REAM(RDP,RDP,RDP,0,0,NDPIN1*NTPIN)", fields: [{name: RDP, type: F, count: "(NDPIN+1)*NTPIN", note: "Pin annular radii per pin"}]}
+        - id: PIJ_IGT13_15_16_PINS
+          read_mode: "ream"
+          source: "SRAC/src/pij/pij1.f:147-174,200-252"
+          condition: "IGT in (13, 15, 16)"
+          subcards:
+            - {id: TY,     condition: "always",     fortran_read: "CALL REAM(TY,TY,TY,0,0,NY1)", fields: [{name: TY, type: F, count: "NY+1", note: "Y-mesh boundary coordinates"}]}
+            - {id: NPIN_X, condition: "NTPIN != 0", fortran_read: "CALL REAM(NPIN,NPIN,NPIN,0,NTPIN,0)", fields: [{name: IXP, type: I, count: "NTPIN", note: "X-grid index of each pin (1..NX+1; <NX+1 for IGT=15)"}]}
+            - {id: NPIN_Y, condition: "NTPIN != 0", fortran_read: "CALL REAM(NPIN,NPIN(NTPIN+1),NPIN,0,NTPIN,0)", fields: [{name: IYP, type: I, count: "NTPIN", note: "Y-grid index of each pin"}]}
+            - {id: RDP,    condition: "NTPIN != 0", fortran_read: "CALL REAM(RDP,RDP,RDP,0,0,NDPIN1*NTPIN)", fields: [{name: RDP, type: F, count: "(NDPIN+1)*NTPIN", note: "Pin annular radii per pin"}]}
+        - id: PIJ_IGT14_PINS
+          read_mode: "ream"
+          source: "SRAC/src/pij/pij1.f:176-198"
+          condition: "IGT == 14 and NAPIN != 0"
+          subcards:
+            - {id: RPP, fortran_read: "CALL REAM(RPP,RPP,RPP,0,0,NAPIN)", fields: [{name: RPP, type: F, count: "NAPIN", note: "Hexagonal pin ring radii"}]}
+            - {id: RDP, fortran_read: "CALL REAM(RDP,RDP,RDP,0,0,NDPIN1)", fields: [{name: RDP, type: F, count: "NDPIN+1", note: "Common pin annular radii"}]}
+        - id: PIJ_PLOT
+          read_mode: "ream"
+          fortran_read: "CALL REAM(IA, IPL, IA, 0, 3, 0)"
+          source: "SRAC/src/pij/pijin.f:293,309-323"
+          condition: "IPLOPT != 0 (repeats until IPL(3) != 0)"
+          fields:
+            - {name: IPL1, type: I, note: "Plot type / region-label option (passed to GEOMTY)"}
+            - {name: IPL2, type: I, note: "Plot magnification / sub-option"}
+            - {name: IPL3, type: I, note: "Termination flag (0=read another plot card, !=0=stop plotting)"}
+        - id: PIJ_DOUBLE_HET
+          read_mode: "ream"
+          fortran_read: "CALL REAM(BB, IDB, DRF, 0, 3, 2)"
+          source: "SRAC/src/pij/pijin.f:329,352; SRAC/src/pij/pij1d.f:18-28"
+          condition: "NMD != 0 (at least one negative entry in MAR)"
+          fields:
+            - {name: IDB,    type: I, allowed: [1, 2, 3], note: "Energy range for double heterogeneity (1=resonance, 2=thermal, 3=both)"}
+            - {name: IGEOM,  type: I, allowed: [1, 2, 3], note: "Micro geometry (1=slab, 2=cylinder, 3=sphere)"}
+            - {name: METHOD, type: I, allowed: [1, 2, 3], note: "Method (1=transmission, 2=PMJ, 3=Segev)"}
+            - {name: DRF,    type: F, note: "Radius of absorber/fuel kernel lump (cm)"}
+            - {name: DRM,    type: F, note: "Radius of microscopic cell (cm)"}
+          constraints:
+            - {expr: "count of distinct negative materials in MAR <= 1", error_label: "800/810", source: "pij1d.f:65,130-132"}
+
+    - id: ANISN
+      title: "ANISN 1D Sn Transport Input"
+      routine: "ANISN1 -> SN1AR"
+      source: "SRAC/src/srac/srac.f:181-183; anisn1.f:41,97; sn1ar.f:26-244"
+      condition: "(abs(IC2) == 2 or abs(IC12) == 2) and IC11 == 0"
+      cards:
+        - id: ANISN_ARRAY_BLOCK_1
+          read_mode: "tagged_ream"
+          fortran_read: "Loop: READ(N5,'(I2,A1)') IDNO, K; then CALL REAM(...) until K=='T'"
+          source: "SRAC/src/srac/anisn1.f:41; sn1ar.f:26-33,75-82,226-244"
+          condition: "First SN1AR pass (reads 15& and 16*, terminated by '  T')"
+          valid_tags:
+            "15&": {type: I, count: 36, vars: "ID,ITH,ISCT,ISN,IGE,IBL,IBR,IZM,IM,IEVT,IGM,IHT,IHS,IHM,MS,MCR,MTP,MT,IDFM,IPVT,IQM,IPM,IPP,IIM,ID1,ID2,ID3,ID4,ICM,IDAT1,IDAT2,IFG,IFLU,IFN,IPRT,IXTR"}
+            "16*": {type: F, count: 14, vars: "EV,EVM,EPS,BF,DY,DZ,DFM1,XNF,PV,RYF,XLAL,XLAH,EQL,XNPM"}
+            "T":   {note: "Col 3 == 'T' terminates block"}
+        - id: ANISN_ARRAY_BLOCK_2
+          read_mode: "tagged_ream"
+          fortran_read: "Loop: READ(N5,'(I2,A1)') IDNO, K; then CALL REAM(...) until K=='T'"
+          source: "SRAC/src/srac/anisn1.f:97; sn1ar.f:45-133,226-244"
+          condition: "Second SN1AR pass (geometry/zone/material arrays, terminated by '  T')"
+          valid_tags:
+            "4*":  {type: F, count: "IM+1",  note: "Radial/spatial mesh boundaries"}
+            "6*":  {type: F, count: "MM",    note: "Sn weights (skipped by SN1AR:234; built-in SNCONA used)"}
+            "7*":  {type: F, count: "MM",    note: "Sn cosines (skipped by SN1AR:234)"}
+            "8&":  {type: I, count: "IM",    note: "Zone number by interval"}
+            "9&":  {type: I, count: "IZM",   note: "Material number by zone"}
+            "10&": {type: I, count: "MS",    note: "Mixing table mixture IDs"}
+            "11&": {type: I, count: "MS",    note: "Mixing table component IDs"}
+            "12*": {type: F, count: "MS",    note: "Mixing table densities"}
+            "19&": {type: I, count: "IZM",   note: "Scattering order by zone"}
+            "20*": {type: F, count: "IZM",   note: "Radius modifier by zone (IEVT=4)"}
+            "21*": {type: F, count: "IM",    note: "Density factor by interval (IDFM=1)"}
+            "22&": {type: I, count: "ID3",   note: "Activity table 1"}
+            "23&": {type: I, count: "ID3",   note: "Activity table 2"}
+            "24&": {type: I, count: "IGM",   note: "Diffusion marker by group (IDAT2=1)"}
+            "25*": {type: F, count: "IGM",   note: "Right albedo by group"}
+            "26*": {type: F, count: "IGM",   note: "Left albedo by group"}
+            "27&": {type: I, count: "IZM",   note: "X-region number by zone"}
+            "34*": {type: F, count: "JT*MM", note: "P-L constants (IXTR=1)"}
+            "T":   {note: "Col 3 == 'T' terminates block"}
+        - id: ANISN_RUNTIME_OPT
+          read_mode: "mixed"
+          source: "SRAC/src/srac/tp.f:60-114; wrfq.f:11-15"
+          condition: "Optional runtime reads in ANISN2 if MCR>0 (card XS), IPM>0 (shell src), IQM>0 (dist src), or IFN=0/1 (flux guess)"
+
+    - id: TWOTRAN
+      title: "TWOTRAN-II 2D Sn Transport Input"
+      routine: "TWTRN1 -> SN1TR -> INPT14 -> INPT15"
+      source: "SRAC/src/srac/srac.f:185; twtrn1.f:51-55; sn1tr.f:122-323; inpt15.f:86-247"
+      condition: "(IC2 == 3 or IC12 == 3) and IC11 == 0"
+      cards:
+        - id: TW_ITCARD
+          read_mode: "ream"
+          fortran_read: "CALL REAM(ITCARD, ITCARD, ITCARD, 0, 1, 0)"
+          source: "SRAC/src/srac/sn1tr.f:122"
+          fields: [{name: ITCARD, type: I, note: "Number of TWOTRAN title cards to read"}]
+        - id: TW_TITLES
+          read_mode: "fixed_format"
+          fortran_read: "DO K=1,ITCARD; READ(NINP,'(18A4)') (IDUSE(I),I=1,18)"
+          format: "(18A4)"
+          source: "SRAC/src/srac/sn1tr.f:140-145"
+          condition: "ITCARD > 0"
+          repeat: "ITCARD"
+          fields: [{name: IDUSE, type: A, cols: "1-72", width: 72}]
+        - id: TW_INT_PARAMS
+          read_mode: "ream"
+          fortran_read: "CALL REAM(IWORK, IWORK, IWORK, 0, 42, 0)"
+          source: "SRAC/src/srac/sn1tr.f:150-178,439-473"
+          fields:
+            - {name: IWORK, type: I, count: 42, note: "ITH,ISCT,ISN,IGM,IM,JM,IBL,IBR,IBB,IBT,IEVT,ISTART,MT,MTPS,MCR,MS,IHT,IHS,IHM,IQOPT,IQAN,IQR,IQB,IQT,IPVT,IITL,IXM,IYM,ITLIM,IGEOM,IEDOPT,ISDF,I1,I2,I3,I4,I5,I6,IANG,IMC,JMC,IFO"}
+        - id: TW_FLOAT_PARAMS
+          read_mode: "ream"
+          fortran_read: "CALL REAM(IWORK, IWORK, IWORK, 0, 0, 10)"
+          source: "SRAC/src/srac/sn1tr.f:191,201-205,474-482"
+          condition: "abs(ISTART) != 6"
+          fields:
+            - {name: FWORK, type: F, count: 10, note: "EV,EVM,PV,XLAL,XLAH,XLAX,EPS,NORM,POD,BHGT"}
+        - id: TW_RESTART_NAMELIST
+          read_mode: "namelist"
+          fortran_read: "READ(NINP, TWOINP)"
+          source: "SRAC/src/srac/dumprd.f:32-33,85"
+          condition: "abs(ISTART) == 6 (note: CALL DUMPRD is commented out at sn1tr.f:195)"
+        - id: TW_FINE_MESH_COUNTS
+          read_mode: "ream"
+          source: "SRAC/src/srac/sn1tr.f:316,323; load.f:36"
+          subcards:
+            - {id: LIHX, fortran_read: "CALL LOAD(..., IM, -1)", fields: [{name: IHX, type: I, count: "IM", note: "Fine mesh intervals per coarse X/R interval"}]}
+            - {id: LIHY, fortran_read: "CALL LOAD(..., JM, -1)", fields: [{name: IHY, type: I, count: "JM", note: "Fine mesh intervals per coarse Y/Z/T interval"}]}
+        - id: TW_COARSE_MESH_AND_ZONES
+          read_mode: "ream"
+          source: "SRAC/src/srac/inpt15.f:82-247"
+          condition: "abs(ISTART) != 6 (except EDIT & X-REG)"
+          subcards:
+            - {id: LXR,  condition: "abs(ISTART)!=6", fields: [{name: XR,  type: F, count: "IM+1",  note: "Coarse X/R mesh boundaries"}]}
+            - {id: LYR,  condition: "abs(ISTART)!=6", fields: [{name: YR,  type: F, count: "JM+1",  note: "Coarse Y/Z/T mesh boundaries"}]}
+            - {id: LDC,  condition: "abs(ISTART)!=6", fields: [{name: DC,  type: I, count: "IM*JM", note: "Material/XS ID per coarse zone (negative => anisotropic)"}]}
+            - {id: MIX,  condition: "abs(ISTART)!=6 and MS>0", fields: [{name: MN, type: I, count: "MS"}, {name: MC, type: I, count: "MS"}, {name: MD, type: F, count: "MS"}]}
+            - {id: MODX, condition: "abs(ISTART)!=6 and IEVT==4 and IXM!=0", fields: [{name: XM, type: F, count: "IMC"}]}
+            - {id: MODY, condition: "abs(ISTART)!=6 and IEVT==4 and IYM!=0", fields: [{name: YM, type: F, count: "JMC"}]}
+            - {id: DFAC, condition: "abs(ISTART)!=6 and ISDF!=0", fields: [{name: XDF, type: F, count: "IT"}, {name: YDF, type: F, count: "JT"}]}
+            - {id: EDIT, condition: "IEDOPT != 0 and abs(IEDOPS) != 5", fields: [{name: NEDS, type: I}, {name: MN_OPT, type: I, cond: "IEDOPT in (2,4)"}, {name: MICRO_IDS, type: I, count: "MN"}, {name: EDIT_BLOCKS, repeat: "NEDS", note: "(NZ,NORMZ) + EDIT_ZONES(IM*JM)"}]}
+            - {id: LFGP, condition: "always in INPT15", fields: [{name: FGP, type: I, count: "IM*JM", note: "X-region ID per coarse zone"}]}
+
+    - id: TUD
+      title: "TUD 1D Multi-Group Diffusion Input"
+      routine: "TUD1"
+      source: "SRAC/src/srac/srac.f:186; SRAC/src/srac/tud1.f:35-60"
+      condition: "(IC2 == 4 or IC12 == 4) and IC11 == 0"
+      cards:
+        - id: TUD_BLOCK1
+          read_mode: "reai"
+          fortran_read: "CALL REAI(IDUMY, 9, 'BLOC', 'K1  ')"
+          source: "SRAC/src/srac/tud1.f:35-44"
+          fields:
+            - {name: NRMAX,  type: I, note: "Number of spatial regions"}
+            - {name: IG,     type: I, allowed: [0, 1, 2], note: "Geometry (0=slab, 1=cylinder, 2=sphere)"}
+            - {name: IBOUND, type: I, allowed: [0, 1, 2], note: "Outer BC (0=zero flux, 1=reflective, 2=extrapolation distance XLAMD)"}
+            - {name: IGUESS, type: I, note: "Initial flux guess option"}
+            - {name: IPTXEC, type: I, note: "Print macro XS flag"}
+            - {name: ITFLUX, type: I, note: "Print flux flag"}
+            - {name: IPTS,   type: I, note: "Print source flag"}
+            - {name: IDOPT,  type: I, note: "Diffusion coefficient option"}
+            - {name: NXR,    type: I, note: "Number of X-regions"}
+        - id: TUD_BLOCK2
+          read_mode: "reai"
+          fortran_read: "CALL REAI(ITMAX, 6, 'BLOC', 'K2  ')"
+          source: "SRAC/src/srac/tud1.f:45"
+          fields:
+            - {name: ITMAX,  type: I}
+            - {name: ITMOUT, type: I}
+            - {name: ITBG,   type: I}
+            - {name: LCMX,   type: I}
+            - {name: ITDM,   type: I}
+            - {name: IPT,    type: I}
+        - id: TUD_BLOCK3
+          read_mode: "reag"
+          fortran_read: "CALL REAG(EPSI, 6, 'BLOC', 'K3  ')"
+          source: "SRAC/src/srac/tud1.f:46"
+          fields:
+            - {name: EPSI,   type: F}
+            - {name: EPSO,   type: F}
+            - {name: EPSG,   type: F}
+            - {name: RELCA,  type: F}
+            - {name: OVERX,  type: F}
+            - {name: FACTOR, type: F}
+        - id: TUD_MESH
+          read_mode: "reai"
+          fortran_read: "CALL REAI(II(LCNK), NRMAX, 'MESH', ' /R ')"
+          source: "SRAC/src/srac/tud1.f:53"
+          fields: [{name: NK, type: I, count: "NRMAX", note: "Mesh count per region"}]
+        - id: TUD_MAT
+          read_mode: "reai"
+          fortran_read: "CALL REAI(II(LCIK), NRMAX, 'M-NO', './R ')"
+          source: "SRAC/src/srac/tud1.f:54"
+          fields: [{name: IK, type: I, count: "NRMAX", note: "Material index per region"}]
+        - id: TUD_XREG
+          read_mode: "reai"
+          fortran_read: "CALL REAI(II(LCXR), NRMAX, 'X RE', 'GION')"
+          source: "SRAC/src/srac/tud1.f:55"
+          fields: [{name: XR, type: I, count: "NRMAX", note: "X-region index per region"}]
+        - id: TUD_RADII
+          read_mode: "reag"
+          fortran_read: "CALL REAG(AA(LCRK), NRMAX, 'RADI', 'I   ')"
+          source: "SRAC/src/srac/tud1.f:56"
+          fields: [{name: RK, type: F, count: "NRMAX", note: "Outer radius/coordinate of each region (cm)"}]
+        - id: TUD_BUCKLING
+          read_mode: "reag"
+          fortran_read: "CALL REAG(BSQ1, 1, 'BUCK', 'LING')"
+          source: "SRAC/src/srac/tud1.f:57"
+          fields: [{name: BSQ1, type: F, note: "Transverse buckling (cm^-2)"}]
+        - id: TUD_XLAMD
+          read_mode: "reag"
+          fortran_read: "IF(IBOUND.EQ.2) CALL REAG(XLAMD, 1, 'XLAM', 'BDA ')"
+          source: "SRAC/src/srac/tud1.f:59"
+          condition: "IBOUND == 2"
+          fields: [{name: XLAMD, type: F, note: "Extrapolation distance / logarithmic boundary factor"}]
+
+    - id: CITATION
+      title: "CITATION 1D/2D/3D Multi-Group Diffusion Input"
+      routine: "CIT1 -> (PERTIN) -> CIT2(ISTEP=1) -> CITTOS"
+      source: "SRAC/src/srac/srac.f:187-188; cit/cit1.f:82-178; cit/cittos.f:16-23"
+      condition: "IC2 == 5 or IC12 == 5 or IC14 != 0"
+      cards:
+        - id: CIT_WRAPPER_1
+          read_mode: "ream"
+          fortran_read: "CALL REAM(DUM, IDUM, DUM, 0, 3, 0)"
+          source: "SRAC/src/cit/cit1.f:82-101"
+          fields:
+            - {name: NM,  type: I, note: "Number of materials used in CITATION (negative => enables perturbation IPERT=1, NM=|NM|)"}
+            - {name: NXR, type: I, note: "Number of X-regions (0 skips MIXX)"}
+            - {name: ID,  type: I, allowed: [-3,-2,-1,1,2,3], note: "Diffusion coeff option (1=D1, 2=D2, 3=D1&D2 per axis/mat; <0 triggers CIT_WRAPPER_XI_DELAY)"}
+        - id: CIT_WRAPPER_XI_DELAY
+          read_mode: "ream"
+          fortran_read: "CALL REAM(DUM, IDUM, DUM, 0, 2, 0)"
+          source: "SRAC/src/cit/cit1.f:103-108"
+          condition: "ID_raw < 0"
+          fields:
+            - {name: IXKI,   type: I, allowed: [0, 1], note: "Material-dependent fission spectrum (0=no, 1=yes)"}
+            - {name: IDELAY, type: I, allowed: [0, 1], note: "Create delayed neutron data on MACRO file (0=no, 1=yes)"}
+        - id: CIT_WRAPPER_IXYZ
+          read_mode: "ream"
+          fortran_read: "CALL REAM(DUM, IXYZ, DUM, 0, NM, 0)"
+          source: "SRAC/src/cit/cit1.f:116-127"
+          condition: "abs(ID) == 3"
+          fields:
+            - {name: IXYZ, type: I, count: "NM", allowed_range: "1..8", note: "3-bit encoding selecting D1/D2 along each axis for each material"}
+          constraints:
+            - {expr: "all(1 <= x <= 8 for x in IXYZ)", error_label: "6050", source: "cit1.f:124-126"}
+        - id: CIT_PERTURBATION
+          read_mode: "ream"
+          source: "SRAC/src/cit/cit1.f:129; cit/pertin.f:30; cit/perti1.f:16-55"
+          condition: "NM_raw < 0 (IPERT == 1)"
+          subcards:
+            - {id: PERT_ICASE, fortran_read: "CALL REAM(DUM, ICASE, DUM, 0, 1, 0)", fields: [{name: ICASE, type: I}]}
+            - {id: PERT_CASE_LOOP, repeat: "ICASE", note: "Each case: REAM(SAMPLE(2A4), IOPT, IDOPT, BKLE); if IOPT==1 -> IXYZ(6I); if IOPT>1 -> XYZ(6F); if BKLE<0 -> BKLGP(|BKLE| F)"}
+        - id: CIT_FIXED_DECK
+          read_mode: "fixed_format"
+          source: "SRAC/src/cit/cit1.f:130-143; cit/cit2.f:139,161; cit/iptm.f:82-560"
+          condition: "IC2 == 5 or IC12 == 5 (skipped if only IC14 == 1)"
+          structure:
+            - {id: CIT_TITLE1, format: "(18A4)", source: "cit2.f:139", note: "Case title line 1 (72 chars)"}
+            - {id: CIT_TITLE2, format: "(18A4)", source: "cit2.f:161", note: "Case title line 2 (72 chars)"}
+            - {id: CIT_SECTIONS, format: "(24I3)", source: "iptm.f:82,111", note: "Section header NTYP (cols 1-3, ascending order), ending with '999' followed by a blank line (cit1.f:138-141)"}
+          sections:
+            "001":
+              routine: "CNTR"
+              source: "SRAC/src/cit/cntr.f:17-62"
+              cards:
+                - {name: NGC,  format: "(24I3)",  count: 24, note: "General control integers (e.g. NGC(1)=problem type, NGC(12)=adjoint)"}
+                - {name: IEDG, format: "(24I3)",  count: 24, note: "General edit/print flags"}
+                - {name: ITMX, format: "(24I3)",  count: 24, note: "Iteration/time limits (0 keeps defaults: 200,100,10,2,3...)"}
+                - {name: GLIM, format: "(6E12.0)", count: 6, note: "Limits & power normalization (0 keeps defaults: 1.5, 0.5, 1e10, 1e24, 0, 1.0)"}
+            "003":
+              routine: "GEOMC"
+              source: "SRAC/src/cit/geomc.f:32-192"
+              cards:
+                - {name: NUAC, format: "(24I3)",   count: 24, note: "Geometry & BC flags: NUAC(5)=geom code (1-5=1D, 6-10=2D incl 9=Hex/10=Tri, 11-14=3D incl 11=XYZ/13=HexZ/14=TriZ); NUAC(11..16)=Left,Top,Right,Bot,Front,Back BC"}
+                - {name: EPI,  format: "(6E12.0)", count: 6,  note: "Convergence criteria (defaults 1e-4, 1e-5, 1e-4, 1e-4, 1e-4)"}
+                - {name: XMIS, format: "(6E12.0)", count: 6,  note: "Boundary constants & misc (XMIS(1)<0 reads group-dep BC cards; XMIS(2)<0 with NUAC(17)>0 reads rod BC)"}
+                - {name: BND_DND, format: "(6E12.0)", condition: "XMIS(1) < 0 or (NUAC(17)>0 and XMIS(2)<0)", note: "Group-dependent boundary constants"}
+            "004":
+              routine: "LVMX"
+              source: "SRAC/src/cit/lvmx.f:39-114"
+              cards:
+                - {name: MESH_J,  format: "(6(I3,E9.0))", condition: "always (1D/2D/3D)", note: "Pairs of (MSHJ, XSHJ) along J-axis (X or R) until NX<=0"}
+                - {name: MESH_I,  format: "(6(I3,E9.0))", condition: "NDIM >= 2 (NUAC(5)>5)", note: "Pairs of (MSHI, XSHI) along I-axis (Y or Z) until NX<=0"}
+                - {name: MESH_KB, format: "(6(I3,E9.0))", condition: "NDIM == 3 (NUAC(5)>10)", note: "Pairs of (MSHKB, XSHKB) along KB-axis (Z) until NX<=0"}
+            "005":
+              routine: "COMP / KOMP"
+              source: "SRAC/src/cit/comp.f:50-56,120; komp.f:54-60,135"
+              cards:
+                - {name: ZONE_MAP, format: "(24I3)", note: "Zone IDs for each region (NREGI rows of NREGJ ints in 1D/2D; NREGKB planes of NREGI rows of NREGJ ints in 3D; SRAC uses ICRBN=0 => 24I3)"}
+            "006":
+              routine: "OVER"
+              source: "SRAC/src/cit/over.f:31-34,221"
+              condition: "optional overlay after Section 005"
+              cards:
+                - {name: OVER_HDR, format: "(18I4)", note: "M, N (M==0 ends section)"}
+                - {name: OVER_BOX, format: "(18I4)", note: "Up to 3 boxes (JL,JR,IT,IB,KBF,KBB) per card until JL==0"}
+            "008":
+              routine: "IPTM (Macro XS header)"
+              source: "SRAC/src/cit/iptm.f:121,305-356,830"
+              cards:
+                - {name: MACRO_HDR, format: "(24I3)", fields: ["NSIG3(1)", "NSIG4(1)", "NSIG5(1)"], note: "NSIG3(1)<=0 reads macro XS from SRAC interface unit IOMC (unit 31); >0 reads from stdin"}
+            "012":
+              routine: "SSET"
+              source: "SRAC/src/cit/sset.f:38-66,112"
+              cards:
+                - {name: ZONE_DESC, format: "(8I3,3A4)", note: "N1,N2,N3,N4,N5,N6,N7,N8,T1,T2,T3 repeating until N1<=0"}
+            "024":
+              routine: "BKLE"
+              source: "SRAC/src/cit/bkle.f:19-48"
+              cards:
+                - {name: BKLE_HDR, format: "(I3,E9.0)", note: "IND (1=uniform BUCK, 2=group-dep all zones, 3=zone-range+group-dep)"}
+                - {name: BKLE_DATA, format: "(6E12.0) / (2I3)", condition: "IND==2 or IND==3"}
+            "026":
+              routine: "FXSO"
+              source: "SRAC/src/cit/fxso.f:23-95,178-181"
+              cards:
+                - {name: FXSO_HDR, format: "(24I3)", fields: ["NFX1", "NFX2"]}
+                - {name: FXSO_SPEC, format: "(6E12.0)", condition: "NFX1 <= 0", count: "KMAX"}
+                - {name: FXSO_SPATIAL, format: "(6I4,E12.0) / (6E12.0) / (6(I3,E9.0))", condition: "NFX1 <= 0"}
+            "028":
+              routine: "SRCH"
+              source: "SRAC/src/cit/srch.f:43-175,232-241"
+              cards:
+                - {name: SRCH_CTL, format: "(24I3) + (6E12.0)", note: "Criticality search controls NSRH(24), XSRH1(6) + search zones/dimensions"}
+            "999":
+              source: "SRAC/src/cit/cit1.f:138-141; iptm.f:86,113"
+              note: "End of CITATION deck, followed by 1 blank line (cols 1-72 spaces)"
+        - id: CIT_CITTOS_MAT
+          read_mode: "ream"
+          fortran_read: "CALL REAM(DUM, MAT, DUM, 0, NM, 0)"
+          source: "SRAC/src/cit/cittos.f:16"
+          condition: "always in CIT1"
+          fields:
+            - {name: MAT, type: I, count: "NM", note: "SRAC material numbers corresponding to CITATION zones 1..NM"}
+        - id: CIT_CITTOS_XREG
+          read_mode: "ream"
+          fortran_read: "CALL REAM(DUM, NXREG, DUM, 0, IRN, 0)"
+          source: "SRAC/src/cit/cittos.f:18-23"
+          condition: "(IC2 == 5 or IC12 == 5) and NXR != 0"
+          fields:
+            - {name: NXREG, type: I, count: "NREGJ*NREGI*NREGKB", note: "X-region ID for each CITATION coarse region"}
+
+    - id: INPUT2
+      title: "Material Specifications and Nuclide Compositions"
+      routine: "INPUT2"
+      source: "SRAC/src/srac/srac.f:191; SRAC/src/srac/input2.f:44-154"
+      condition: "always (for every case)"
+      cards:
+        - id: MAT_COUNT
+          read_mode: "ream"
+          fortran_read: "CALL REAM(NMAT, NMAT, NMAT, 0, 1, 0)"
+          source: "SRAC/src/srac/input2.f:44-46"
+          fields:
+            - {name: NMAT, type: I, note: "Total number of materials in this case (NMAT < 0 becomes |NMAT|)"}
+          constraints:
+            - {expr: "1 <= abs(NMAT) <= MAXMAT", source: "MATDTINC"}
+        - id: MATERIAL_LOOP
+          repeat: "NMAT"
+          source: "SRAC/src/srac/input2.f:69-154"
+          subcards:
+            - id: MAT_HEADER
+              read_mode: "ream"
+              fortran_read: "CALL REAM(AA(JM), IDUMY, ADUMY, 2, 2, 3)"
+              source: "SRAC/src/srac/input2.f:75-91"
+              fields:
+                - {name: MTNAME, type: A, cols: "1-8", width: 8, note: "8-char material name (e.g. FUELX01X; char 5 & 8 often X/0 for PDS member naming)"}
+                - {name: NCOM,   type: I, note: "0=none; >0=number of A4 comment words on next card; <0=read 8-char fission spectrum weighting flux name on next card"}
+                - {name: NISO,   type: I, note: "Number of nuclides in this material (0=reuse existing macro XS member MTNAME from PDS)"}
+                - {name: TEMP,   type: F, note: "Material temperature (K)"}
+                - {name: XL,     type: F, note: "Mean chord length l-bar (cm) for resonance self-shielding"}
+                - {name: DANCOF, type: F, note: "Dancoff correction factor (0.0..1.0; if <0.0, per-nuclide Dancoff is read as 2nd real on each nuclide card)"}
+            - id: MAT_COMMENT
+              read_mode: "ream"
+              fortran_read: "CALL REAM(ADUMY, IDUMY, ADUMY, IDUMY(1), 0, 0)"
+              source: "SRAC/src/srac/input2.f:93-95"
+              condition: "NCOM > 0"
+              fields: [{name: COMMENT, type: A, count: "NCOM", note: "NCOM*4 characters"}]
+            - id: MAT_XIWT
+              read_mode: "ream"
+              fortran_read: "CALL REAM(ADUMY, IDUMY, ADUMY, 2, 0, 0)"
+              source: "SRAC/src/srac/input2.f:97-103"
+              condition: "NCOM < 0"
+              fields: [{name: XIWT, type: A, cols: "1-8", width: 8, note: "8-char weighting flux member name (default 'ASYMPTO.')"}]
+            - id: NUCLIDE_LOOP
+              repeat: "NISO"
+              condition: "NISO > 0"
+              source: "SRAC/src/srac/input2.f:110-153"
+              subcards:
+                - id: NUCLIDE_CARD
+                  read_mode: "ream"
+                  fortran_read: "DANCOF>=0: REAM(...,2,2,1); DANCOF<0: REAM(...,2,2,2)"
+                  source: "SRAC/src/srac/input2.f:120-145"
+                  fields:
+                    - {name: IDENT,  type: A, cols: "1-8", width: 8, note: "8-char nuclide ID (e.g. XU050000, XH01H000)"}
+                    - {name: IRES,   type: I, allowed: [0, 1, 2], note: "Resonance treatment (0=infinite dilution/no f-table, 1=read from MICREF, 2=f-table / PEACO)"}
+                    - {name: IXMICR, type: I, allowed: [0, 1, 2, 3], note: "Effective micro XS / UMCROSS output control (forced to 0 if IRES==1 at input2.f:144)"}
+                    - {name: DN,     type: F, note: "Atomic number density (10^24 atoms/cm^3 = atoms/barn-cm)"}
+                    - {name: DANISO, type: F, condition: "DANCOF < 0.0", note: "Nuclide-specific Dancoff factor"}
+                  constraints:
+                    - {expr: "total nuclides across all materials <= MXLISO", error_label: "1020/1040", source: "input2.f:152"}
+                    - {expr: "total nuclides <= IPITCH = (MXINP2 - LCIDNT)/5", error_label: "140", source: "input2.f:176-179"}
+
+    - id: REACT
+      title: "Reaction Rate Calculation Input"
+      routine: "REACIN -> REACI1"
+      source: "SRAC/src/srac/srac.f:192; SRAC/src/srac/reacin.f:97; reaci1.f:22-146"
+      condition: "IC18 != 0"
+      cards:
+        - id: REACT_CONTROL
+          read_mode: "ream"
+          fortran_read: "CALL REAM(DUM, IOPT, DUM, 0, 4, 0)"
+          source: "SRAC/src/srac/reacin.f:97-125"
+          fields:
+            - {name: IOPT1, type: I, note: "Number of non-filtered detector reaction rate cases"}
+            - {name: IOPT2, type: I, note: "Number of filtered detector reaction rate cases"}
+            - {name: IOPT3, type: I, note: "Number of integrated parameter cases (requires IMCEF!=0)"}
+            - {name: IOPT4, type: I, note: "Number of conversion ratio cases (only allowed for CITATION, ICODE==5)"}
+          constraints:
+            - {expr: "all(x >= 0 for x in (IOPT1,IOPT2,IOPT3,IOPT4))", error_label: "8000/6500", source: "reacin.f:123-125"}
+            - {expr: "if IOPT4 > 0: ICODE == 5 (CITATION)", source: "reacin.f:104-112"}
+            - {expr: "if IOPT3 != 0: IMCEF != 0", error_label: "9100/6800", source: "reacin.f:120"}
+        - id: REACT_NONFILTERED
+          repeat: "IOPT1"
+          condition: "IOPT1 > 0"
+          source: "SRAC/src/srac/reaci1.f:22-34"
+          subcards:
+            - {id: NF_HDR,  fortran_read: "CALL REAM(MTNAM1, IRN, DUM, 2, 2, 0)", fields: [{name: MTNAM1, type: A, width: 8}, {name: IREAC1, type: I}, {name: NMESH1, type: I}]}
+            - {id: NF_MESH, fortran_read: "CALL REAM(DUM, MESH, DUM, 0, NMESH1*3, 0)", fields: [{name: MESH_XYZ, type: I, count: "3*NMESH1"}]}
+        - id: REACT_FILTERED
+          repeat: "IOPT2"
+          condition: "IOPT2 > 0"
+          source: "SRAC/src/srac/reaci1.f:40-57"
+          subcards:
+            - {id: F_HDR,  fortran_read: "CALL REAM(MTNAM2, IRN, DUM, 2, 2, 0)", fields: [{name: MTNAM2, type: A, width: 8}, {name: IREAC2, type: I}, {name: NMESH2, type: I}]}
+            - {id: F_MESH, fortran_read: "CALL REAM(DUM, MESH, DUM, 0, NMESH2*3, 0)", fields: [{name: MESH_XYZ, type: I, count: "3*NMESH2"}]}
+            - {id: F_FILT, fortran_read: "CALL REAM(DUM, DUM, FG, 0, 0, IGMAX)", fields: [{name: FG, type: F, count: "IGMAX", note: "Filter penetration rate per energy group"}]}
+        - id: REACT_INTEGRATED
+          repeat: "IOPT3"
+          condition: "IOPT3 > 0"
+          source: "SRAC/src/srac/reaci1.f:62-85"
+          subcards:
+            - {id: INT_CARD, fortran_read: "CALL REAM(DUM, IRN, FGS, 0, 6, IGMAX)", fields: [{name: MPOSI, type: I}, {name: LU235, type: I}, {name: LU238, type: I}, {name: MX, type: I}, {name: MY, type: I}, {name: MZ, type: I}, {name: FGS, type: F, count: "IGMAX"}]}
+        - id: REACT_CONV_RATIO
+          condition: "IOPT4 > 0"
+          source: "SRAC/src/srac/reaci1.f:91,115-146"
+          subcards:
+            - {id: CR_NREG,  fortran_read: "CALL REAM(DUM, NREG, DUM, 0, 1, 0)", fields: [{name: NREG, type: I}]}
+            - {id: CR_MATS,  repeat: "NREG",  fortran_read: "CALL REAM(IA(LOC), DUM, DUM, 2, 0, 0)", fields: [{name: MTNAME, type: A, width: 8}]}
+            - {id: CR_PAIRS, repeat: "IOPT4", fortran_read: "CALL REAM(DUM, IA(LOC), DUM, 0, 2, 0)", fields: [{name: NUM_ID, type: I}, {name: DEN_ID, type: I}]}
+
+    - id: BURNUP
+      title: "Cell Burnup Control Input"
+      routine: "BURNIN -> BURNIP"
+      source: "SRAC/src/srac/srac.f:199-219; burn/burnin.f:125-138; burn/burnip.f:251-327,1450-1470"
+      condition: "IC20 != 0"
+      cards:
+        - id: BURN_BLOCK1_IBC
+          read_mode: "ream"
+          fortran_read: "CALL REAM(IBC, IBC, IBC, 0, 20, 0)"
+          source: "SRAC/src/burn/burnin.f:125-138; burnip.f:1806-1828"
+          fields:
+            - {name: IBC1,  var: "NEP",    type: I, note: "Number of burnup steps (must be < MXSTEP=61)"}
+            - {name: IBC2,  var: "IBUNIT", type: I, allowed: [-5,-4,-3,-2,-1,1,2,3,4,5], note: "Burnup period unit (1=MWd/t, 2=MWd, 3=cumulative days, 4=delta days, 5=% depletion of STDNUC; <0 reads custom 4-char STDNUC in Block 4)"}
+            - {name: IBC3,  type: I, allowed: [-4,-3,-2,-1,1,2,3,4], note: "Burnup mode (1=normal, 2=branching/void, 3=const flux, 4=read initial density from prior case; <0=restart)"}
+            - {name: IBC4,  type: I, allowed: [0, 1, 2], note: "Print option (0=brief, 1=detail, 2=debug detail)"}
+            - {name: IBC5,  type: I, allowed: [0, 1], note: "Conversion ratio definition (0=default, 1=user-input Block 7)"}
+            - {name: IBC6,  type: I, allowed: [0, 1, 2, 3], note: "Effective micro XS output (0=none, 1=user list Block 8, 2=all burnup nuclides, 3=all resonant)"}
+            - {name: IBC7,  type: I, note: "PIJ interpolation table update in PEACO (0=every step, >0=initial step only, <0=every |IBC7| steps)"}
+            - {name: IBC8,  type: I, default: 6, note: "Max length of linear depletion chain (<=0 defaults to 6)"}
+            - {name: IBC9,  var: "ISREPL", type: I, note: "Number of nuclides whose number density is replaced by user input (Block 11; <= MXREPL=15)"}
+            - {name: IBC10, type: I, allowed: [0, 1], note: "Specify depleting materials explicitly (0=auto, 1=read IBTYPE(NMAT) in Block 9)"}
+            - {name: IBC11, type: I, note: "Fixed FP yield data index for all fissions (0=normal, >0=N-th yield set)"}
+            - {name: IBC12_20, type: I, count: 9, default: 0, note: "Spare integers (normally 0)"}
+          constraints:
+            - {expr: "1 <= IBC1 < MXSTEP (61)", error_label: "STOP 888", source: "burnin.f:134-138"}
+            - {expr: "IBC9 <= MXREPL (15)", error_label: "STOP 777", source: "burnip.f:166-174"}
+            - {expr: "NMAT <= MXZONE", error_label: "STOP 900", source: "burnip.f:201-209"}
+        - id: BURN_BLOCK2_POWER
+          read_mode: "ream"
+          fortran_read: "CALL REAM(DUM, DUM, POWERL, 0, 0, NEP)"
+          source: "SRAC/src/burn/burnip.f:251"
+          fields:
+            - {name: POWERL, type: F, count: "NEP", note: "Power level for each step (MWt/cm for 2D cell, MWt for 3D; 0.0 = cooling/decay step)"}
+        - id: BURN_BLOCK3_PERIOD
+          read_mode: "ream"
+          fortran_read: "CALL REAM(PERIOD, PERIOD, PERIOD, 0, 0, NEP)"
+          source: "SRAC/src/burn/burnip.f:261"
+          fields:
+            - {name: PERIOD, type: F, count: "NEP", note: "Burnup exposure or time points (units per |IBC2|; last step has no keff calc)"}
+        - id: BURN_BLOCK4_STDNUC
+          read_mode: "ream"
+          fortran_read: "CALL REAM(STDNUC, IDUM, IDUM, 1, 0, 0)"
+          source: "SRAC/src/burn/burnip.f:265-270"
+          condition: "IBC2_raw < 0"
+          fields:
+            - {name: STDNUC, type: A, cols: "1-4", width: 4, default: "'XU05'", note: "4-char standard nuclide ID (e.g. 'XU05')"}
+        - id: BURN_BLOCK5_BRANCH
+          read_mode: "ream"
+          fortran_read: "CALL REAM(CASBRN, IDUM, IDUM, 1, 0, 0)"
+          source: "SRAC/src/burn/burnip.f:274-280"
+          condition: "abs(IBC3) == 2"
+          fields:
+            - {name: CASBRN, type: A, cols: "1-4", width: 4, note: "4-char reference case ID for branching burnup"}
+        - id: BURN_BLOCK6_INITDEN
+          read_mode: "ream"
+          fortran_read: "CALL REAM(CASINT, IDUM, DUM, 1, 1, 0)"
+          source: "SRAC/src/burn/burnip.f:284-298"
+          condition: "abs(IBC3) == 4"
+          fields:
+            - {name: CASINT, type: A, cols: "1-4", width: 4, note: "4-char case ID to read initial fuel density from"}
+            - {name: INTSTP, type: I, note: "Burnup step index to read (<0 encodes MTREPL*10000 + INTSTP)"}
+        - id: BURN_BLOCK7_CONVRATIO
+          read_mode: "ream"
+          source: "SRAC/src/burn/burnip.f:302-312"
+          condition: "IBC5 == 1"
+          subcards:
+            - {id: CR_COUNTS,  fortran_read: "CALL REAM(DUM, IDUM, DUM, 0, 2, 0)", fields: [{name: NFIS, type: I}, {name: NFER, type: I}]}
+            - {id: CR_FISSILE, repeat: "NFIS", fortran_read: "CALL REAM(NAMFIS(M), IFISDN(M), FISFCT(M), 1, 1, 1)", fields: [{name: NAMFIS, type: A, width: 4}, {name: IFISDN, type: I}, {name: FISFCT, type: F}]}
+            - {id: CR_FERTILE, repeat: "NFER", fortran_read: "CALL REAM(NAMFER(M), IFRTDN(M), FRTFCT(M), 1, 1, 1)", fields: [{name: NAMFER, type: A, width: 4}, {name: IFRTDN, type: I}, {name: FRTFCT, type: F}]}
+        - id: BURN_BLOCK8_MICLIST
+          read_mode: "ream"
+          source: "SRAC/src/burn/burnip.f:316-321"
+          condition: "IBC6 == 1"
+          subcards:
+            - {id: MIC_COUNT, fortran_read: "CALL REAM(DUM, NMICR, DUM, 0, 1, 0)", fields: [{name: NMICR, type: I}]}
+            - {id: MIC_NAMES, fortran_read: "CALL REAM(NAMMIC, IDUM, DUM, NMICR, 0, 0)", fields: [{name: NAMMIC, type: A, count: "NMICR", note: "NMICR * 4-char nuclide names"}]}
+        - id: BURN_BLOCK9_DEPLMAT
+          read_mode: "ream"
+          fortran_read: "CALL REAM(DUM, IBTYPE, DUM, 0, NMAT, 0)"
+          source: "SRAC/src/burn/burnip.f:325-327"
+          condition: "IBC10 == 1"
+          fields:
+            - {name: IBTYPE, type: I, count: "NMAT", allowed: [0, 1], note: "Per-material depletion flag (0=non-depleting, 1=depleting)"}
+        - id: BURN_BLOCK10_FLUXLEVEL
+          read_mode: "ream"
+          fortran_read: "CALL REAM(CADUMY, IDUM, DUM, 0, 0, 1)"
+          source: "SRAC/src/burn/burnip.f:1450-1453"
+          condition: "abs(IBC3) == 3"
+          fields:
+            - {name: FLXNRM1, type: F, note: "Initial constant neutron flux level (n/cm^2/s)"}
+        - id: BURN_BLOCK11_REPLACE
+          read_mode: "ream"
+          source: "SRAC/src/burn/burnip.f:1458-1470"
+          condition: "IBC9 > 0"
+          repeat: "IBC9"
+          subcards:
+            - {id: REPL_NUC,  fortran_read: "CALL REAM(NMREPL(LOP), DUM, DUM, 1, 0, 0)", fields: [{name: NMREPL, type: A, width: 4, note: "3-char nuclide symbol in cols 1-3 (matched against SRACID(I)(2:4))"}]}
+            - {id: REPL_MAT_LOOP, note: "Repeats: REAM(MTREPL) until MTREPL <= 0; for each MTREPL > 0 reads REAM(DNWORK(NEP+1))"}
+
+    - id: FSOURC_DIST
+      title: "Optional Distributed Fixed Source Power Distribution"
+      routine: "FSOURC"
+      source: "SRAC/src/srac/srac.f:317,331,353; SRAC/src/srac/fsourc.f:165"
+      condition: "IC6 != 0 and IC2_raw == -1 (IFIXS == 1) and NFTL > 0 and POWER != 0.0"
+      cards:
+        - id: FSOURC_POWER_DIST
+          read_mode: "reag"
+          fortran_read: "CALL REAG(PD, NR, 'POWE', 'R DS')"
+          source: "SRAC/src/srac/fsourc.f:165"
+          fields:
+            - {name: PD, type: F, count: "NR (NRR for PIJ, IM for ANISN, NNT+NRT for TUD)", note: "User-specified spatial power/source distribution"}
+
+    - id: PEACO
+      title: "PEACO Ultra-Fine Resonance Input"
+      routine: "PEACO -> PCOIN1 -> PCOPLT"
+      source: "SRAC/src/srac/srac.f:321-323; peaco.f:64-70; pcoin1.f:203-216; pcoplt.f:75-88"
+      condition: "IC6 != 0 and abs(IC2) == 1 (PIJ) and abs(IC5) == 2 (read once at first burnup step IPCNT<=1)"
+      cards:
+        - id: PEACO_PLOT_OPT
+          read_mode: "reai"
+          fortran_read: "CALL REAI(KCOREK, 1, 'PLOT', ' OPT')"
+          source: "SRAC/src/srac/peaco.f:64-70"
+          fields:
+            - {name: IPLOT, type: I, allowed: [0, 1, 2, 3], note: "Plot option (0=no plot, 1=plot 5 regions/page, 2=plot 1 region/page, 3=plot with 4 custom energy windows PELOW/PEUP)"}
+        - id: PEACO_NCOR
+          read_mode: "reai"
+          fortran_read: "CALL REAI(KCOREK, NMAT, ' NC ', 'OR  ')"
+          source: "SRAC/src/srac/peaco.f:84-85; pcoin1.f:203-216"
+          condition: "IC5_raw == -2 (IPATH == 1, and not double-heterogeneous IPATH==2)"
+          fields:
+            - {name: NCOR, type: I, count: "NMAT", note: "Special resonance material indicators per material"}
+        - id: PEACO_PLOT_WINDOWS
+          read_mode: "reag"
+          source: "SRAC/src/srac/pcoplt.f:75-88"
+          condition: "IPLOT == 3 (at first burnup step KBURN <= 1)"
+          subcards:
+            - {id: PELOW, fortran_read: "CALL REAG(PELOW, 4, 'LOW ', 'ENG.')", fields: [{name: PELOW, type: F, count: 4, note: "4 lower energy bounds (eV) for zoomed flux plots"}]}
+            - {id: PEUP,  fortran_read: "CALL REAG(PEUP,  4, 'HI. ', 'ENG.')", fields: [{name: PEUP,  type: F, count: 4, note: "4 upper energy bounds (eV) for zoomed flux plots"}]}

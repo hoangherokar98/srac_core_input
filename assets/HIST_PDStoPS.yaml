@@ -1,0 +1,5 @@
+program: hist
+steps:
+- imod: 99
+  nhis1: 0
+  nhis2: 90

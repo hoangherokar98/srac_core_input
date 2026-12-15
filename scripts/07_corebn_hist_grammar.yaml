@@ -1,0 +1,272 @@
+# ==============================================================================
+# SRAC2006 COREBN & HIST Input Grammar (Machine-Readable Specification)
+# Extracted directly from COREBN/src/hist/*.f and COREBN/src/crbn/*.f
+# ==============================================================================
+schema_version: "1.0"
+code_system: "SRAC2006-COREBN/HIST"
+
+lexical_rules:
+  dtlist:
+    source: "SRAC/src/common/dtlist.f:19-77; COREBN/src/hist/main000.f:44; COREBN/src/crbn/crbn.f"
+    comment_col1_char: "*"
+    max_col: 80
+  ream0:
+    source: "SRAC/src/common/ream0.f:17-388"
+    effective_max_col: 72
+    max_token_len: 12
+    char_word_width: 4
+    line_terminator: "/"
+    continuation_comment: "&"
+  reac:
+    source: "COREBN/src/hist/reac.f:1-146"
+    effective_max_col: 72
+    line_terminator: "/"
+    continuation_comment: "&"
+    repeat_syntax: "N(STRING)"
+    note: "Free-format character reader used by HIST for nuclide IDs (MXCHAR=4) and material names (MXCHAR=8)."
+
+compile_limits:
+  crbn100m:
+    source: "COREBN/src/inc/crbn100m/{CRBPMINC,CITPMINC,MAINCINC}"
+    MXSIZE: 534000000
+    RGX: 910
+    MSX: 911
+    ZNEX: 9000
+    MAXII: 50
+    MAXNO: 100
+    NBSTPM: 61
+    NSBSMX: 61
+    MAXMTN: 100
+    NOFCMX: 800
+    NOCCMX: 50
+    MXYZF: 50
+    MXYZC: 50
+    MXISO: 110
+    MXNUC: 110
+    MAXMEM: 800
+    MAXX: 250
+    MAXY: 250
+    MAXZ: 250
+    MXHVIS: 50
+    MAXFT: 50
+    MAXKF: 50
+    MAXK1: 50
+    MAXOT: 50
+    MAXKO: 50
+    MAXWRK: 500000
+
+geometry_codes:
+  source: "COREBN/src/hist/init.f:37-45,55-97; COREBN/src/crbn/crbn2.f:61,88-89"
+  values:
+    1:  {name: "SLAB (X)",             ndim: 1}
+    2:  {name: "CYLINDER (R)",         ndim: 1}
+    3:  {name: "SPHERE (R)",           ndim: 1}
+    6:  {name: "SLAB (X,Y)",           ndim: 2}
+    7:  {name: "CYLINDER (R,Z)",       ndim: 2}
+    8:  {name: "CIRCLE (THETA,R)",     ndim: 2}
+    9:  {name: "HEXAGONAL (H)",        ndim: 2}
+    10: {name: "TRIANGULAR (T)",       ndim: 2}
+    11: {name: "SLAB (X,Y,Z)",         ndim: 3}
+    12: {name: "CYLINDER (THETA,R,Z)", ndim: 3}
+    13: {name: "HEXAGONAL (H,Z)",      ndim: 3}
+    14: {name: "TRIANGULAR (T,Z)",     ndim: 3}
+
+# ==============================================================================
+# PROGRAM 1: HIST (History File & Macro PDS-to-PS Utility)
+# ==============================================================================
+hist:
+  driver: "COREBN/src/hist/main000.f:40-121"
+  loop_card:
+    id: "HIST_MODULE_SELECT"
+    read_mode: "ream"
+    fortran_read: "CALL REAM(DUM, IDUM, DUM, 0, 3, 0)"
+    source: "COREBN/src/hist/main000.f:56-63"
+    fields:
+      - {name: IMOD,  type: I, allowed: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,99], note: "Module selection (0=END, 99=PDStoPS)"}
+      - {name: NHIS1, type: I, note: "Input History logical unit (e.g. 0 or 10..20)"}
+      - {name: NHIS2, type: I, note: "Output History/PS logical unit (e.g. 10..20 or 90 for IMOD=99)"}
+  modules:
+    1:
+      name: "INIT"
+      title: "Initialize History File (or update geometry/materials if IGEOM<0 or NMAT<0)"
+      source: "COREBN/src/hist/init.f:48-309; init2.f:60-82; init3.f:31-54"
+      cards:
+        - id: "INIT_HEADER"
+          read_mode: "fixed_format"
+          fortran_read: "READ(NDTLS,1000) HEADER"
+          format: "(18A4) x 2 lines"
+          source: "COREBN/src/hist/init.f:48"
+        - id: "INIT_PARAMS"
+          read_mode: "ream"
+          fortran_read: "CALL REAM(DUM, IGEOM, DUM, 0, 7, 0)"
+          source: "COREBN/src/hist/init.f:50-73"
+          fields:
+            - {name: IGEOM,  type: I, note: "Geometry code 1..15 (<0 calls INIT2 to modify geometry)"}
+            - {name: NREGI,  type: I, note: "Number of regions along X/R (<= MAXX)"}
+            - {name: NREGJ,  type: I, note: "Number of regions along Y/Theta (<= MAXY; ignored if IGEOM<=5)"}
+            - {name: NREGKB, type: I, note: "Number of regions along Z (<= MAXZ; ignored if IGEOM<=10)"}
+            - {name: NMAT,   type: I, note: "Number of XS materials (<= MAXMTN; <0 calls INIT3)"}
+            - {name: NTNUC,  type: I, note: "Number of depletion nuclides (<= MXISO; 0 = load default from fu52)"}
+            - {name: NHVNUC, type: I, note: "Number of heavy metal nuclides (<= MXHVIS; 0 = load default from fu52)"}
+        - id: "INIT_AXES"
+          read_mode: "ream"
+          source: "COREBN/src/hist/init.f:74-97"
+          note: "NMESHX(NREGI I), XX(NREGI F); if IGEOM>5: NMESHY(NREGJ I), YY(NREGJ F); if IGEOM>10: NMESHZ(NREGKB I), ZZ(NREGKB F)"
+        - id: "INIT_MATERIALS"
+          read_mode: "ream"
+          repeat: "NMAT"
+          source: "COREBN/src/hist/init.f:103-152"
+          note: "Each mat: REAM(MTNAME(2A4), IFORS(1I)); if IFORS<0 -> REAM(VOLFS(1F)). IFORS: 0=non-fuel, 1=burnable fuel (SRAC DN T), 2=fuel (non-SRAC), 3=black absorber"
+        - id: "INIT_NUCLIDES"
+          read_mode: "reac"
+          source: "COREBN/src/hist/init.f:155-221"
+          note: "If NTNUC>0: REAC(NISO, NTNUC, 4); if NHVNUC>0: REAC(NHVISO, NHVNUC, 4)"
+    2:
+      name: "FUELTU"
+      title: "Register / Correct Fuel Element Types"
+      source: "COREBN/src/hist/fueltu.f:60-200"
+      loop: "Repeats REAM(IOPT(1I)) until IOPT==0 (1=add, 2=correct)"
+      add_cards:
+        - "REAM(FTCOMN(2A4), NRKF(1I), NRK1(1I)) [NRKF<=MAXKF, NRK1<=MAXK1]"
+        - "REAM(VOLF1(NRK1 F))"
+        - "REAM(TZINV1(NHVNUC*NRK1 F))"
+        - "REAC(MATSP, NRKF, 8)"
+      correct_cards:
+        - "REAM(FTCOMN(2A4)+FTCOMO(2A4), NRKF(1I), NRK1(1I))"
+        - "REAM(VOLF1(NRK1 F)), REAM(TZINV1(NHVNUC*NRK1 F)), REAC(MATSP, NRKF, 8)"
+    3:
+      name: "OTHERU"
+      title: "Register / Correct Non-Fuel Element Types"
+      source: "COREBN/src/hist/otheru.f:42-123"
+      loop: "Repeats REAM(IOPT(1I)) until IOPT==0 (1=add, 2=correct)"
+      add_cards:
+        - "REAM(OTCOMN(2A4), NRKO(1I)) [NRKO<=MAXKO]"
+        - "REAC(MATSP, NRKO, 8)"
+      correct_cards:
+        - "REAM(OTCOMN(2A4)+OTCOMO(2A4), NRKO(1I)), REAC(MATSP, NRKO, 8)"
+    4:
+      name: "FUELU"
+      title: "Register / Correct / Delete Individual Fuel Elements (or Power/Decay Correction)"
+      source: "COREBN/src/hist/fuelu.f:47-402; fuelu1.f:30; fuelu2.f:23; fuelu3.f:33"
+      header_card: "REAM(IOPT(1I)) [1=add, 2=correct, 3=delete, 4=burnup corr, 5=Xe/Sm decay]"
+      modes:
+        1: "Loop REAM(IDENT(2A4)+PAD(1A4)+FTNAM(2A4), INOPT1, INOPT2, BURNUP(2F)) until blank IDENT. If INOPT1==0 & IGEOM>10 -> BURNUZ(2*NRK1 F). If INOPT2==0 -> ZINV1(NTNUC*NRK1 F)."
+        2: "Loop REAM(IDENTD(2A4), ICOR(4I)) until blank IDENTD; conditional cards for ICOR(1..4)."
+        3: "Loop REAM(IDENT1(2A4), NSEQ(1I)) until blank IDENT1 and NSEQ==0."
+        4: "REAM(IOPTB(1I)): if 1 -> REAM(HOUR(1F)); if 2 -> loop REAM(CHARA(3A4), FACT(1F)) until blank FID."
+        5: "Loop REAM(CHARA(3A4), DTIME(1F)) until blank FID."
+    5:  {name: "OPERD",  title: "Delete Operation Record", source: "hist/operd.f:17", cards: ["REAM(NBACH1, NBACH2)"]}
+    6:  {name: "GEOML",  title: "List Geometry & Nuclide Table", source: "hist/geoml.f", cards: []}
+    7:  {name: "OPERL",  title: "List Operation Records", source: "hist/operl.f:14", cards: ["Loop REAM(IOPT, ICBNO) until IOPT==0"]}
+    8:  {name: "FUELTL", title: "List Fuel Types", source: "hist/fueltl.f", cards: []}
+    9:  {name: "OTHERL", title: "List Non-Fuel Types", source: "hist/otherl.f", cards: []}
+    10: {name: "FUELL",  title: "List Fuel Elements", source: "hist/fuell.f:26", cards: ["Loop REAM(IDENTL(2A4), IOPT(1I)) until IOPT==0"]}
+    11: {name: "OPERR",  title: "Operation Record Table Listing", source: "hist/operr.f", cards: []}
+    12: {name: "FUELR",  title: "Fuel Element Table Listing", source: "hist/fuelr.f", cards: []}
+    13: {name: "NDENL",  title: "Burnup-Dependent Density Table (contains source bug LENG.LT.MAXWRK at ndenl.f:46!)", source: "hist/ndenl.f:32-48", cards: ["Loop fixed READ(A8) MEMBER until blank"]}
+    14: {name: "MAP",    title: "Fuel Element Burnup Map", source: "hist/map.f", cards: []}
+    15: {name: "ZCHCK",  title: "Z-Axis Region Check List", source: "hist/zchck.f", cards: []}
+    16: {name: "MAPEVH", title: "Axial Exposure & Historical Void% List", source: "hist/mapevh.f", cards: []}
+    99: {name: "PDSTPS", title: "Convert SRAC MACRO PDS (via fu51 list) to PS binary (unit NHIS2, typically 90) and STOP", source: "hist/pdstps.f:1-93", cards: []}
+
+# ==============================================================================
+# PROGRAM 2: COREBN (1D/2D/3D Multi-Group Core Burnup Code)
+# ==============================================================================
+corebn:
+  driver: "COREBN/src/crbn/crbn.f; crbnin.f; crbni2.f; crbn2.f"
+  cards:
+    - id: "CRBN_TITLE"
+      read_mode: "fixed_format"
+      fortran_read: "READ(NDTLS,'(18A4)') (OCOM(I,1),I=1,18); READ(NDTLS,'(18A4)') (OCOM(I,2),I=1,18)"
+      format: "(18A4) x 2 lines"
+      source: "COREBN/src/crbn/crbnin.f:27-28"
+    - id: "CRBN_CONTROL"
+      read_mode: "ream"
+      fortran_read: "CALL REAM(DUM, IDUM, DUM, 0, 14, 2)"
+      source: "COREBN/src/crbn/crbnin.f:31-70"
+      fields:
+        - {name: NOB,    type: I, note: "Sequential batch/operation number"}
+        - {name: NOC,    type: I, note: "Cycle number"}
+        - {name: NOFCOR, type: I, note: "Number of fuel elements loaded in core (<= NOFCMX)"}
+        - {name: NOCCOR, type: I, note: "Number of control rods loaded in core (<= NOCCMX)"}
+        - {name: NSBSTP_IN, type: I, note: "Number of burnup sub-steps (if IRCCN4!=0, effective NSBSTP = NSBSTP_IN + 1; <= NSBSMX)"}
+        - {name: IDATE1, type: I, note: "Startup date (YYMMDD)"}
+        - {name: IDATE2, type: I, note: "Shutdown date (YYMMDD)"}
+        - {name: IRCCN1, type: I, allowed: [0, 1], note: "Restart read option (0=new, 1=restart)"}
+        - {name: IRCCN2, type: I, allowed: [0, 1], note: "Restart file write option (0=no, 1=write)"}
+        - {name: IRCCN3, type: I, allowed: [0, 1, 2, 3, 4], note: "Xe correction (0=eq Xe, 1=none, 2=zero Xe, 3=factor FACXE, 4=eq Xe w/ 1st step from HIST)"}
+        - {name: IRCCN4, type: I, allowed: [0, 1], note: "Eigenvalue calc at last step (1 => NSBSTP = NSBSTP_IN + 1)"}
+        - {name: IRCCN5, type: I, allowed: [0, 1], note: "Temperature table option (0=default, 1=user 11-pt TEMPF/TEMPM)"}
+        - {name: IRCCN6, type: I, allowed: [-3,-2,-1,1,2,3], note: "Diffusion coeff option (1=D1, 2=D2, 3=MDXYZ(NMAT); <0 enables delayed neutron data)"}
+        - {name: IXKI,   type: I, allowed: [0, 1], note: "Fission spectrum option (0=common, 1=material-dependent)"}
+        - {name: AVFTMP, type: F, note: "Core-average fuel temperature (K)"}
+        - {name: AVMTMP, type: F, note: "Core-average moderator temperature (K)"}
+      constraints:
+        - {expr: "NSBSTP_eff <= NSBSMX", source: "crbnin.f:59-61"}
+        - {expr: "NOFCOR <= NOFCMX", source: "crbnin.f:63-65"}
+        - {expr: "NOCCOR <= NOCCMX", source: "crbnin.f:67-69"}
+    - id: "CRBN_FACXE"
+      read_mode: "ream"
+      condition: "IRCCN3 == 3"
+      fortran_read: "CALL REAM(DUM, IDUM, FACXE, 0, 0, NSBSTP)"
+      source: "COREBN/src/crbn/crbni2.f:38-44"
+    - id: "CRBN_MDXYZ"
+      read_mode: "ream"
+      condition: "abs(IRCCN6) == 3"
+      fortran_read: "CALL REAM(DUM, MDXYZ, DUM, 0, NMAT, 0)"
+      source: "COREBN/src/crbn/crbni2.f:46-48"
+    - id: "CRBN_TEMP_TABLES"
+      read_mode: "ream"
+      condition: "IRCCN5 == 1"
+      fortran_read: "CALL REAM(..., TEMPF, 0, 0, 11); CALL REAM(..., TEMPM, 0, 0, 11)"
+      source: "COREBN/src/crbn/crbni2.f:51-56"
+    - id: "CRBN_PERIOD"
+      read_mode: "ream"
+      fortran_read: "CALL REAM(DUM, DUM, PERIOD, 0, 0, NSBSTP)"
+      source: "COREBN/src/crbn/crbni2.f:57"
+      note: "Burnup step durations in HOURS (length = NSBSTP_eff; final entry 0.0 when IRCCN4=1)"
+    - id: "CRBN_POWER"
+      read_mode: "ream"
+      fortran_read: "CALL REAM(DUM, DUM, AVRPOW, 0, 0, NSBSTP)"
+      source: "COREBN/src/crbn/crbni2.f:59"
+      note: "Core thermal power in MWt for each step (length = NSBSTP_eff)"
+    - id: "CRBN_FUEL_LOADING"
+      read_mode: "ream"
+      repeat: "NOFCOR"
+      source: "COREBN/src/crbn/crbni2.f:63-142"
+      note: |
+        Each fuel element:
+          - REAM(ID(2A4), LX1, LX2, LY1, LY2, LZ1, ITEMP, CORF, IFSAME)
+          - While last LX1 < 0 (up to MXYZF boxes): REAM(LX1, LX2, LY1, LY2)
+          - If IFSAME == 0:
+              * ITEMP == -1 -> use AVFTMP/AVMTMP
+              * ITEMP ==  0 -> REAM(ZFTEMP(NSBSTP*NREGKB F)) + REAM(ZMTEMP(NSBSTP*NREGKB F))
+              * ITEMP > 100 -> REAM(ZFTEMP_1(NREGKB F)) + REAM(ZMTEMP_1(NREGKB F))
+    - id: "CRBN_CR_LOADING"
+      read_mode: "ream"
+      repeat: "NOCCOR"
+      source: "COREBN/src/crbn/crbni2.f:173-220"
+      note: |
+        Each control rod:
+          - REAM(IDC(2A4)+PAD(1A4)+MATNOC(2A4), LX1, LX2, LY1, LY2, CLOCZ(NSBSTP F))
+          - While last LX1 < 0 (up to MXYZC boxes): REAM(LX1, LX2, LY1, LY2)
+          - If IGEOM > 10: REAM(LCZ(NSBSTP I))
+    - id: "CRBN_NONFUEL_OVERLAY"
+      read_mode: "mixed"
+      source: "COREBN/src/crbn/crbni2.f:222-263"
+      note: |
+        Repeats until blank line (2A4 == '        '):
+          - 1st entry (MAXOV=1): Background material name (2A4, no box lines!)
+          - Subsequent entries (MAXOV>=2): Non-fuel element name (2A4), followed by
+            REAM(IX1, IX2, IY1, IY2, IZ) lines until IX1 == 0 (max MAXII boxes per entry, max MAXNO entries).
+    - id: "CRBN_CITATION_SKELETON"
+      read_mode: "fixed_format"
+      source: "COREBN/src/crbn/crbni2.f:267-274; crbn/crbn2.f:37-111"
+      note: |
+        Minimal CITATION skeleton copied to NCIN and expanded per burnup step:
+          - 001: 2 lines (24I3) [NGC, IEDG], 2 lines (20A4) [ITMX, TIMX]
+          - 003: 1 line (24I3) [NUAC; NUAC(5) auto-filled with IGEOM], 1 line (20A4) [EPI],
+                 1 line (6E12.0) [XMIS; XMIS(3) auto-filled with AVRPOW(NB)],
+                 optional group-dependent BC lines if XMIS(1)<0 or XMIS(2)<0
+          - Optional extra sections (e.g. 024 transverse buckling)
+          - 999 terminator (004, 005, 008 are auto-generated by COREBN!)

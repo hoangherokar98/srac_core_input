@@ -1,0 +1,522 @@
+program: corebn
+title:
+- Sample for 3-D Full Core Burnup Calculation
+- 'Cycle No. : 1'
+control:
+  nob: 1
+  noc: 1
+  nofcor: 37
+  noccor: 0
+  nsbstp: 3
+  idate1: 960101
+  idate2: 960201
+  irccn1: 0
+  irccn2: 0
+  irccn3: 2
+  irccn4: 1
+  irccn5: 0
+  irccn6: 1
+  ixki: 1
+  avftmp: 900.0
+  avmtmp: 600.0
+period_hours:
+- 0.0
+- 24.0
+- 720.0
+- 0.0
+power_mwt:
+- 246.0
+- 246.0
+- 246.0
+- 246.0
+fuel_loading:
+- id: FUEL1-01
+  boxes:
+  - - 6
+    - 6
+    - 3
+    - 3
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-02
+  boxes:
+  - - 6
+    - 6
+    - 4
+    - 4
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-03
+  boxes:
+  - - 5
+    - 5
+    - 5
+    - 5
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-04
+  boxes:
+  - - 6
+    - 6
+    - 5
+    - 5
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-05
+  boxes:
+  - - 7
+    - 7
+    - 5
+    - 5
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-06
+  boxes:
+  - - 3
+    - 3
+    - 6
+    - 6
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-07
+  boxes:
+  - - 4
+    - 4
+    - 6
+    - 6
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-08
+  boxes:
+  - - 5
+    - 5
+    - 6
+    - 6
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-09
+  boxes:
+  - - 6
+    - 6
+    - 6
+    - 6
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-10
+  boxes:
+  - - 7
+    - 7
+    - 6
+    - 6
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-11
+  boxes:
+  - - 8
+    - 8
+    - 6
+    - 6
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-12
+  boxes:
+  - - 9
+    - 9
+    - 6
+    - 6
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-13
+  boxes:
+  - - 5
+    - 5
+    - 7
+    - 7
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-14
+  boxes:
+  - - 6
+    - 6
+    - 7
+    - 7
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-15
+  boxes:
+  - - 7
+    - 7
+    - 7
+    - 7
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-16
+  boxes:
+  - - 6
+    - 6
+    - 8
+    - 8
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL1-17
+  boxes:
+  - - 6
+    - 6
+    - 9
+    - 9
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-01
+  boxes:
+  - - 7
+    - 7
+    - 3
+    - 3
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-02
+  boxes:
+  - - 5
+    - 5
+    - 3
+    - 3
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-03
+  boxes:
+  - - 4
+    - 4
+    - 5
+    - 5
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-04
+  boxes:
+  - - 4
+    - 4
+    - 4
+    - 4
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-05
+  boxes:
+  - - 7
+    - 7
+    - 4
+    - 4
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-06
+  boxes:
+  - - 3
+    - 3
+    - 7
+    - 7
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-07
+  boxes:
+  - - 3
+    - 3
+    - 5
+    - 5
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-08
+  boxes:
+  - - 4
+    - 4
+    - 8
+    - 8
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-09
+  boxes:
+  - - 5
+    - 5
+    - 4
+    - 4
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-10
+  boxes:
+  - - 8
+    - 8
+    - 4
+    - 4
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-11
+  boxes:
+  - - 9
+    - 9
+    - 7
+    - 7
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-12
+  boxes:
+  - - 9
+    - 9
+    - 5
+    - 5
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-13
+  boxes:
+  - - 5
+    - 5
+    - 8
+    - 8
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-14
+  boxes:
+  - - 8
+    - 8
+    - 8
+    - 8
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-15
+  boxes:
+  - - 8
+    - 8
+    - 7
+    - 7
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-16
+  boxes:
+  - - 7
+    - 7
+    - 9
+    - 9
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-17
+  boxes:
+  - - 5
+    - 5
+    - 9
+    - 9
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-18
+  boxes:
+  - - 8
+    - 8
+    - 5
+    - 5
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-19
+  boxes:
+  - - 4
+    - 4
+    - 7
+    - 7
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+- id: FUEL2-20
+  boxes:
+  - - 7
+    - 7
+    - 8
+    - 8
+  lz1: -1
+  itemp: -1
+  corf: 0
+  ifsame: 0
+background_material: H2ORA0H0
+nonfuel_overlays:
+- name: UPER-BAR
+  boxes:
+  - - 4
+    - 8
+    - 2
+    - 2
+    - 0
+  - - 3
+    - 9
+    - 3
+    - 3
+    - 0
+  - - 2
+    - 10
+    - 4
+    - 8
+    - 0
+  - - 3
+    - 9
+    - 9
+    - 9
+    - 0
+  - - 4
+    - 8
+    - 10
+    - 10
+    - 0
+- name: LOWR-BAR
+  boxes:
+  - - 4
+    - 8
+    - 2
+    - 2
+    - -18
+  - - 3
+    - 9
+    - 3
+    - 3
+    - -18
+  - - 2
+    - 10
+    - 4
+    - 8
+    - -18
+  - - 3
+    - 9
+    - 9
+    - 9
+    - -18
+  - - 4
+    - 8
+    - 10
+    - 10
+    - -18
+- name: RADL-SUS
+  boxes:
+  - - 4
+    - 8
+    - 2
+    - 2
+    - -1
+  - - 3
+    - 4
+    - 3
+    - 3
+    - -1
+  - - 8
+    - 9
+    - 3
+    - 3
+    - -1
+  - - 2
+    - 3
+    - 4
+    - 4
+    - -1
+  - - 9
+    - 10
+    - 4
+    - 4
+    - -1
+  - - 2
+    - 2
+    - 5
+    - 7
+    - -1
+  - - 10
+    - 10
+    - 5
+    - 7
+    - -1
+  - - 2
+    - 3
+    - 8
+    - 8
+    - -1
+  - - 9
+    - 10
+    - 8
+    - 8
+    - -1
+  - - 4
+    - 8
+    - 10
+    - 10
+    - -1
+citation:
+  raw_lines:
+  - '001'
+  - '  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  1  0  0  0  0  0'
+  - '  1  0  0  0  0  0  0  0  0  0  0  0  1  0  0  0  0  0  0  0  0  0  0  1'
+  - 900                                                    45
+  - 1.5         0.001
+  - '003'
+  - '  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0'
+  - '  0.00010   0.00001'
+  - '  0.0'
+  - '999'
