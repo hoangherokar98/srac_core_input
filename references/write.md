@@ -4,8 +4,10 @@
 
 AI chuẩn bị thay đổi nội bộ. Dùng Python 3.10+ với thư viện chuẩn. Mỗi lần gọi xử lý một tệp. Gom đủ dữ liệu và kiểm tra mọi đầu ra trong thư mục tạm trước khi bàn giao.
 
-    python3 -B scripts/classic.py hist.inp -o out/hist.inp
-    python3 -B scripts/classic.py A0A8.sh --changes changes.json -o out/A0A8.inp
+    python3 -B scripts/classic.py hist.inp --mode hist -o out/hist.inp
+    python3 -B scripts/classic.py A0A8.sh --mode srac --changes changes.json -o out/A0A8.inp
+
+Chọn `--mode srac` cho mọi deck PIJ. CLI chạy validator trên nội dung cuối và dừng trước khi ghi tệp nếu gặp lỗi. Các chế độ `hist` và `corebn` trả mức kiểm tra bố cục.
 
 Với .inp hoặc .srac thuần, lấy toàn bộ tệp. Với script, hỗ trợ một khối cat - << END_DATA. JSON nội bộ có hai khóa tùy chọn. edits là danh sách [dòng, cột, chuỗi cũ, chuỗi mới] tính từ 1 trong phần input. Cột tính theo byte, gồm khoảng trắng đệm. paths ánh xạ tên biến shell sang đường dẫn đã biết. Không yêu cầu người dùng viết JSON. Không truyền đường dẫn giả định.
 

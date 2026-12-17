@@ -2,6 +2,8 @@
 import copy
 import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -9,12 +11,45 @@ import classic
 import pij_template as pij
 
 from check_output import check
-from deck import inspect, load, render
+from deck import SRAC, inspect, load, render, validate_srac_lines
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
 
 class Regression(unittest.TestCase):
+    def check_fa02_export(self, deck, succeeds):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "source.inp"
+            out = Path(tmp) / "output.inp"
+            src.write_bytes(deck)
+            run = subprocess.run(
+                [sys.executable, "-B", classic.__file__, str(src), "--mode", "srac", "-o", str(out)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(run.returncode, 0 if succeeds else 1, run.stdout + run.stderr)
+            self.assertEqual(out.exists(), succeeds)
+            if succeeds:
+                self.assertEqual(out.read_bytes(), deck)
+            else:
+                self.assertIn("PIJ:RX", json.loads(run.stdout)["reason"])
+
+    def test_fa02_cumulative_rx(self):
+        deck = (ASSETS / "FA02.inp").read_bytes()
+        trace = []
+        diagnostics, _ = validate_srac_lines(deck.decode("ascii").splitlines(), SRAC, "sracMax", trace=trace)
+        self.assertEqual(diagnostics, [])
+        rx = trace[0]["rx"][1]
+        expected = [i * 1.275 for i in range(11)] + [13.3875, 13.62546635]
+        self.assertEqual(len(rx), len(expected))
+        for actual, value in zip(rx, expected):
+            self.assertAlmostEqual(actual, value)
+        self.check_fa02_export(deck, succeeds=True)
+
+    def test_fa02_repeated_rx_blocks_export(self):
+        deck = (ASSETS / "FA02.inp").read_bytes()
+        self.assertEqual(deck.count(b"10*1.275"), 1)
+        self.check_fa02_export(deck.replace(b"10*1.275", b"10(1.275)"), succeeds=False)
+
     def test_pin_temperature_and_rx(self):
         source = pij.template("Test")
         fields = {"TEST.FUELX01X.temperature_K": "950", "TEST.rx_cm.3": "0.411"}

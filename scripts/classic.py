@@ -84,6 +84,7 @@ def main():
     parser.add_argument("template", type=Path)
     parser.add_argument("-o", required=True, type=Path)
     parser.add_argument("--changes", type=Path)
+    parser.add_argument("--mode", required=True, choices=("srac", "hist", "corebn"))
     args = parser.parse_args()
     try:
         if args.o.suffix.lower() != ".inp":
@@ -93,9 +94,19 @@ def main():
             raise ValueError("Expected edits and/or paths")
         body = extract(args.template)
         result = render(body, cfg.get("edits", []), cfg.get("paths", {}))
+        check = "layout_only"
+        warnings = []
+        if args.mode == "srac":
+            from deck import SRAC, validate_srac_lines
+            diagnostics, meta = validate_srac_lines(result.decode("ascii").splitlines(), SRAC, "sracMax")
+            errors = [d.format() for d in diagnostics if d.severity == "ERROR"]
+            if errors or not meta["cases"]:
+                raise ValueError("\n".join(errors) or "No SRAC case")
+            warnings = [d.format() for d in diagnostics]
+            check = "SRAC_CHECKED"
         with args.o.open("xb") as f:
             f.write(result)
-        print(json.dumps({"status": "READY", "check": "layout_only",
+        print(json.dumps({"status": "READY", "check": check, "warnings": warnings,
                           "identical": body == result, "output": str(args.o)}))
     except (ValueError, OSError) as exc:
         print(json.dumps({"status": "NEED_DATA" if isinstance(exc, Missing) else "UNSUPPORTED",

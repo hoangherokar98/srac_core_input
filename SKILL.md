@@ -15,6 +15,8 @@ Với yêu cầu tạo input, chọn đúng một trạng thái. Trả lời ng�
 
 ## Chọn cách viết
 
+Với mọi deck PIJ, kiểm tra chính nội dung cuối trước khi báo READY hoặc đính kèm .inp. Dùng đường xuất có validator. Khi validator báo lỗi hình học, dừng bàn giao và ghi rõ thẻ, dòng và sai khác. Nếu yêu cầu mâu thuẫn với cấu trúc hợp lệ, hỏi đúng điểm mâu thuẫn. Khi chưa chạy được validator, báo phần kiểm tra còn thiếu và giữ lại deck chưa xác nhận. Với RX, phân biệt `N*x` (cộng dồn bước x) và `N(x)` (lặp giá trị x).
+
 - **PIJ thanh và bó nhiên liệu** mặc định ưu tiên khuôn cổ điển. Đọc [hướng dẫn PIJ](references/pij.md). Tự chọn khuôn tương thích từ mô tả, ưu tiên đúng tệp người dùng đưa. Dùng `scripts/pij_template.py` để lập danh sách trường, sửa theo tên, kiểm tra và đọc ngược. AI chuyển lời mô tả thành yêu cầu nội bộ. Không yêu cầu người dùng tìm số dòng, mã đồng vị hay viết cấu hình. Khi chỉ định kiểu tiêu chuẩn, dùng bộ sinh tiêu chuẩn.
 - **Tiêu chuẩn** (mặc định cho phần khác) — viết input thuần bằng bộ sinh hoặc bộ mẫu tương thích. Không hỏi kiểu xuất nếu người dùng đã đủ dữ liệu.
 - **Cổ điển** (classic, legacy, giữ cú pháp mẫu, giống bản gốc) — dùng đúng tệp người dùng chỉ định làm khuôn. Nếu chưa rõ mẫu nào, hỏi tên hoặc xin tệp mẫu. Có thể dùng assets/SMR37 nếu người dùng chọn mẫu đó. Chỉ kế thừa số liệu khi được yêu cầu. Không tự chuyển về tiêu chuẩn.
