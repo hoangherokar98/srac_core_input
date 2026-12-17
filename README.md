@@ -27,6 +27,12 @@ set:
 python3 -B scripts/pij_template.py Test --request change.yaml -o Test-950K.inp
 ```
 
+Với bó UO₂–ZIRL 4,45%, dùng deck AUOX445 nếu cậu có bản tham chiếu. Công cụ kiểm tra deck và xác nhận thao tác đổi nhiệt độ tác động đúng hai vùng nhiên liệu. Xem [hướng dẫn PIJ](references/pij.md).
+
+```bash
+python3 -B scripts/check_auox445.py /duong-dan/AUOX445.sh
+```
+
 | Trạng thái | Kết quả |
 |---|---|
 | NEED_DATA | Câu hỏi về thông số còn thiếu hoặc mâu thuẫn |
