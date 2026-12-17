@@ -1,4 +1,4 @@
 interface:
   display_name: "SRAC2006 Input"
-  short_description: "Xuất .inp SRAC2006 tiêu chuẩn hoặc cổ điển theo mẫu"
-  default_prompt: "Dùng $srac-core-input viết input SRAC2006. Thiếu gì thì hỏi gộp, đủ thì xuất thẳng .inp. Nếu mình chọn cổ điển, giữ cú pháp mẫu."
+  short_description: "Sinh input PIJ cho thanh và bó từ mô tả theo mẫu SRAC2006"
+  default_prompt: "Dùng $srac-core-input tạo input SRAC2006 từ mô tả của mình. Với PIJ, chọn mẫu cổ điển phù hợp, hỏi gộp thông số còn thiếu, kiểm tra lại và xuất .inp."

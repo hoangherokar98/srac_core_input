@@ -1,6 +1,6 @@
 ---
 name: srac-core-input
-description: "Write SRAC2006 .inp files from user parameters, tables or sample decks. Ask for missing data. Support standard and classic template-preserving PIJ, PDStoPS, HIST and COREBN output, deck checks and log review."
+description: "Generate SRAC2006 .inp files from descriptions, tables or legacy decks. Prefer checked classic templates for PIJ fuel pins and assemblies, including material, temperature and radius changes. Also supports standard PIJ, PDStoPS, HIST, COREBN and log checks."
 ---
 
 # SRAC2006 · Viết input từ thông số
@@ -15,7 +15,8 @@ Với yêu cầu tạo input, chọn đúng một trạng thái. Trả lời ng�
 
 ## Chọn cách viết
 
-- **Tiêu chuẩn** (mặc định) — viết input thuần bằng bộ sinh hoặc bộ mẫu tương thích. Không hỏi kiểu xuất nếu người dùng đã đủ dữ liệu.
+- **PIJ thanh và bó nhiên liệu** mặc định ưu tiên khuôn cổ điển. Đọc [hướng dẫn PIJ](references/pij.md). Tự chọn khuôn tương thích từ mô tả, ưu tiên đúng tệp người dùng đưa. Dùng `scripts/pij_template.py` để lập danh sách trường, sửa theo tên, kiểm tra và đọc ngược. AI chuyển lời mô tả thành yêu cầu nội bộ. Không yêu cầu người dùng tìm số dòng, mã đồng vị hay viết cấu hình. Khi chỉ định kiểu tiêu chuẩn, dùng bộ sinh tiêu chuẩn.
+- **Tiêu chuẩn** (mặc định cho phần khác) — viết input thuần bằng bộ sinh hoặc bộ mẫu tương thích. Không hỏi kiểu xuất nếu người dùng đã đủ dữ liệu.
 - **Cổ điển** (classic, legacy, giữ cú pháp mẫu, giống bản gốc) — dùng đúng tệp người dùng chỉ định làm khuôn. Nếu chưa rõ mẫu nào, hỏi tên hoặc xin tệp mẫu. Có thể dùng assets/SMR37 nếu người dùng chọn mẫu đó. Chỉ kế thừa số liệu khi được yêu cầu. Không tự chuyển về tiêu chuẩn.
 
 Ở kiểu cổ điển, giữ thứ tự thẻ, thước cột, chú thích, dòng trống, khoảng trắng cuối dòng, dấu kết thúc, ký hiệu lặp, kiểu số và xuống dòng. Sửa đúng trường có nguồn. Từ .sh hoặc .srac, chỉ lấy phần input trong khối END_DATA, không đưa shell vào .inp. Xác định đường dẫn từ nguồn rõ ràng hoặc hỏi gộp biến chưa biết. Không chạy script mẫu. So từng byte ngoài các trường thay đổi và đường dẫn đã thay. Nếu thiếu công cụ so byte, báo mức đối chiếu thực tế. Nếu không thể giữ khuôn, chỉ rõ thẻ và dòng. Không cắt số, làm tròn ngầm hay dịch cột. Xem references/write.md nếu có.

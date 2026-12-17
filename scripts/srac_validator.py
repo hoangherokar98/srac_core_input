@@ -411,7 +411,8 @@ def validate_srac_file(filepath: str, grammar_path: str, profile: str = "srac100
     return validate_srac_lines(raw_lines, grammar_path, profile=profile, start_ln=start_ln)
 
 
-def validate_srac_lines(raw_lines: List[str], grammar_path: str, profile: str = "srac100m", start_ln: int = 1) -> Tuple[List[Diagnostic], Dict[str, Any]]:
+def validate_srac_lines(raw_lines: List[str], grammar_path: str, profile: str = "srac100m",
+                        start_ln: int = 1, *, trace=None) -> Tuple[List[Diagnostic], Dict[str, Any]]:
     gidx = GrammarIndex(grammar_path, profile=profile)
     diags: List[Diagnostic] = []
     if not raw_lines:
@@ -442,6 +443,9 @@ def validate_srac_lines(raw_lines: List[str], grammar_path: str, profile: str = 
                     st.read_line("INPUT1", "CASE_TITLE")
                 break
             case_idx += 1
+            if trace is not None:
+                record = {"id": cid.strip(), "materials": []}
+                trace.append(record)
             ln_tit, l_tit = st.read_line("INPUT1", "CASE_TITLE")
             if l_tit is None:
                 break
@@ -665,6 +669,8 @@ def validate_srac_lines(raw_lines: List[str], grammar_path: str, profile: str = 
                     if igt in (10, 14) and napin != 0:
                         st.ream(0, napin, 0, "PIJ", "PIJ_NPIN_RING")
                     _, _, rx, ln_rx = st.ream(0, 0, nx + 1, "PIJ", "PIJ_RX")
+                    if trace is not None:
+                        record.update(igt=igt, rx=(ln_rx, rx), burnup=ic[20])
                     rx_len = nx if ((4 <= igt <= 7) or igt == 12) else (nx + 1)
                     check_ascending(rx[:rx_len], strict=True, name="RX", ln=ln_rx, diags=diags)
 
@@ -702,7 +708,9 @@ def validate_srac_lines(raw_lines: List[str], grammar_path: str, profile: str = 
                                     diags.append(Diagnostic("ERROR", ln_ixp, "PIJ:NPIN_X", f"IXP phải nằm trong 1..{nx+1}", "PIJ/PIJ_IGT13_15_16_PINS", "SRAC/src/pij/pij1.f:157,235"))
                                 if any(y <= 0 or y > ny + 1 for y in iyp):
                                     diags.append(Diagnostic("ERROR", ln_iyp, "PIJ:NPIN_Y", f"IYP phải nằm trong 1..{ny+1}", "PIJ/PIJ_IGT13_15_16_PINS", "SRAC/src/pij/pij1.f:166,244"))
-                            st.ream(0, 0, ndpin1 * ntpin, "PIJ", "PIJ_IGT13_15_16_PINS")
+                            _, _, radii, first = st.ream(0, 0, ndpin1 * ntpin, "PIJ", "PIJ_IGT13_15_16_PINS")
+                            if trace is not None:
+                                record["rings"] = (first, st.current_line_no(), ndpin1, radii)
                     elif igt == 14 and napin != 0:
                         _, _, rpp, ln_rpp = st.ream(0, 0, napin, "PIJ", "PIJ_IGT14_PINS")
                         check_ascending(rpp, strict=False, name="RPP", ln=ln_rpp, diags=diags)
@@ -960,6 +968,9 @@ def validate_srac_lines(raw_lines: List[str], grammar_path: str, profile: str = 
                 mname = (av[0] + av[1])
                 ncom, niso = iv[0], iv[1]
                 temp, xl, dancof = rv[0], rv[1], rv[2]
+                if trace is not None:
+                    material = {"name": mname, "line": ln_mh, "temp": temp, "isotopes": []}
+                    record["materials"].append(material)
                 if not mname[0].isalpha():
                     diags.append(Diagnostic("WARN", ln_mh, "INPUT2:MAT_HEADER", f"Tên vật liệu '{mname.strip()}' không bắt đầu bằng chữ cái (Manual mục 2.9 tr. 121)", "INPUT2/MATERIAL_LOOP", "Manual 2.9 p.121"))
                 if niso > 0 and temp <= 0.0:
@@ -975,6 +986,8 @@ def validate_srac_lines(raw_lines: List[str], grammar_path: str, profile: str = 
                     ntiso += 1
                     ires, ixmicr = iiv[0], iiv[1]
                     dn = irv[0]
+                    if trace is not None:
+                        material["isotopes"].append((ln_iso, "".join(iav), dn))
                     if ires == 2:
                         has_res = True
                     if ires not in (0, 1, 2):

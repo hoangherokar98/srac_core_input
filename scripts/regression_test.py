@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 import classic
+import pij_template as pij
 
 from check_output import check
 from deck import inspect, load, render
@@ -14,6 +15,35 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
 
 class Regression(unittest.TestCase):
+    def test_pin_temperature_and_rx(self):
+        source = pij.template("Test")
+        fields = {"TEST.FUELX01X.temperature_K": "950", "TEST.rx_cm.3": "0.411"}
+        data, report = pij.build(source, {"set": fields})
+        self.assertEqual(data, source.replace(b"900.0 ", b"950.0 ").replace(b"0.412 ", b"0.411 "))
+        self.assertEqual(len(report["edits"]), 2)
+        self.assertEqual(report["warning_count"], 0)
+
+    def test_assembly_water_scope(self):
+        source = pij.template("B0A8")
+        data, report = pij.build(source, {"set": {"B0A8.B001X01X.temperature_K": "585.0"}})
+        self.assertEqual(data, source.replace(b"B001X01X  0 4  583.85", b"B001X01X  0 4  585.00"))
+        self.assertEqual(len(report["edits"]), 1)
+
+    def test_assembly_rings(self):
+        source = pij.template("A0A8")
+        request = {"case": "A0A8", "from_cm": [0, ".40960", ".41780", ".47500"],
+                   "to_cm": [0, ".40800", ".41780", ".47500"], "count": 72}
+        data, _ = pij.build(source, {"rings": [request]})
+        self.assertEqual(data, source.replace(b"0.40960 ", b"0.40800 "))
+        with self.assertRaisesRegex(ValueError, "modeled pins"):
+            pij.build(source, {"rings": [dict(request, count=1)]})
+
+    def test_reject_invalid_pij_changes(self):
+        for field, value in [("FUELX01X.temperature_K", "950.01"), ("rx_cm.3", "0.499"),
+                             ("unknown", "1"), ("FUELX01X.density.XU050000", "-1")]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                pij.build(pij.template("Test"), {"set": {"TEST." + field: value}})
+
     def test_classic_layout(self):
         for source in (ASSETS / "SMR37").glob("*.inp"):
             self.assertEqual(classic.render(classic.extract(source), [], {}), source.read_bytes())

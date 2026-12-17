@@ -1,0 +1,62 @@
+TEST : Case name (A4)
+UO2 pin cell problem in LWR next generation fuel benchmark (No burn-up)
+************************************************************************
+*  Benchmark Reference :
+*  A.Yamamoto, T.Ikehara, T.Ito, and E.Saji : "Benchmark Problem for
+*  Reactor Physics Study of LWR Next Generation Fuels",
+*  J. Nucl. Sci. Technol., Vol.39, No.8, pp.900-912, (2002).
+************************************************************************
+1 1 1 1 2   1 4 3 -2 1   0 0 0 0 1   2 1 0 0 0 / SRAC CONTROL
+1.000E-20 / Geometrical buckling for P1/B1 calculation
+*- PDS files ------2---------3---------4---------5---------6---------7--
+* Note : All input line must be written in 72 columns except comments
+*        even when environmental variables are expanded.
+lib/pfast   Old  File
+lib/pthml   O    F
+lib/pmcrs   O    F
+pds/UFAST      Scratch  Core
+pds/UTHERMAL   S        C
+pds/UMCROSS    S        C
+pds/MACROWRK   S        C
+pds/MACRO      S        C
+pds/FLUX       S        C
+pds/MICREF     S        C
+************************************************************************
+62 45  8 8 /  107 group => 16 group
+62(1)      /  Energy group structure suggested for LWR analyses
+45(1)      /
+8 11  9  9  9  9  4  3  / Fast 8 group
+3  3  3  6  3 10  9  8  / Thermal 8 group
+***** Enter one blank line after input for energy group structure
+
+***** Input for PIJ (Collision Probability Method)
+4 7 7 3 1   1 7 0 0 0   5 0 6 15 0   0 45 0         / Pij Control
+0 50 50 5 5 5 -1  0.0001 0.00001 0.001 1.0 10. 0.5  /
+1 1 1 2 3 3 3  /  R-S
+3(1)           /  X-R
+1 2 3          /  M-R
+0.0  0.238  0.336  0.412  0.476  0.528  0.580  0.6325    / RX
+****** Input for material specification
+3 / NMAT
+FUELX01X  0 3  900.0  0.824    0.0  / 1 : UO2 fuel
+XU050000  2 0  1.5122E-03      /1
+XU080000  2 0  2.1477E-02      /2
+XO060000  0 0  4.5945E-02      /3
+CLADX02X  0 1  600.0  0.128    0.0  / 2 : cladding
+XZRN0000  2 0  4.3107E-02      /1
+MODEX03X  0 2  600.0  1.0      0.0  / 3 : moderator
+XH01H000  0 0  4.4148E-02      /1
+XO060000  0 0  2.2074E-02      /2
+****** Input for cell burn-up calculation (when IC20=1)
+*  31 1 1 0 0  0 0 0 0 0  10(0)   / IBC
+*  31(1.790E-04)   / Power level  (MWt/cm)
+*  0.10E+03  1.00E+03  2.50E+03  5.00E+03  7.50E+03  1.00E+04
+*  1.25E+04  1.50E+04  1.75E+04  2.00E+04  2.25E+04  2.50E+04
+*  2.75E+04  3.00E+04  3.25E+04  3.50E+04  3.75E+04  4.00E+04
+*  4.25E+04  4.50E+04  4.75E+04  5.00E+04  5.25E+04  5.50E+04
+*  5.75E+04  6.00E+04  6.25E+04  6.50E+04  6.75E+04  7.00E+04
+*  7.25E+04  /  keff calculation is not done at the last step 
+****** Input for PEACO option
+0    / no plot
+****** Enter one blank line to terminate repeatation on calculation cases
+
